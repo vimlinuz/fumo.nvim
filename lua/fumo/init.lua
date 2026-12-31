@@ -1,3 +1,4 @@
+local peek = false
 local sizing = require("fumo.size")
 local api, uv = vim.api, vim.uv
 local art = require("fumo.art")
@@ -35,6 +36,9 @@ local function update(p)
 		end
 	end
 	local width, height = p.sprite.width or 19, p.sprite.height or 11
+	if peek and p.source then
+		height = require("fumo.peek")(p, height, uv.now())
+	end
 	local limit = vim.o.columns - width - 1
 	local row = vim.o.lines - vim.o.cmdheight - height - 2
 	if limit < 1 or row < 1 or vim.fn.strdisplaywidth("▀▄") ~= 2 then
@@ -100,10 +104,11 @@ local function update(p)
 		hide(p)
 		p.win = api.nvim_open_win(p.buf, false, config)
 		vim.wo[p.win].winhighlight = "NormalFloat:Normal"
-	elseif p.row ~= row or p.col ~= col then
-		api.nvim_win_set_config(p.win, { relative = "editor", row = row, col = col })
+	elseif p.row ~= row or p.col ~= col or p.height ~= height then
+		api.nvim_win_set_config(p.win, { relative = "editor", row = row, col = col, height = height })
 	end
 	p.row, p.col = row, col
+	p.height = height
 end
 
 function M.stop()
@@ -189,6 +194,7 @@ function M.setup(opts)
 	opts = opts or {}
 	local name = opts.character or "cirno"
 	local requested = sizing.parse(opts.size)
+	assert(opts.behavior == nil or opts.behavior == "peek", "Expected behavior peek")
 	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
 	assert(
 		opts.sleep_ms == nil or (type(opts.sleep_ms) == "number" and opts.sleep_ms > 0),
@@ -199,6 +205,7 @@ function M.setup(opts)
 	character = name
 	artwork = opts.artwork or {}
 	size = requested
+	peek = opts.behavior == "peek"
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
 	local actions = { "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }

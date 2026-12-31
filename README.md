@@ -79,3 +79,14 @@ Widths from 12 through 96 are accepted. Height rounds up to half the width.
 The sprite shrinks to fit and hides below 12 columns, restoring the requested
 size when space returns. The aliases `"compact"` and `"full"` request 28 and
 38 columns. Custom artwork retains its original dimensions.
+
+## Peek preview
+
+```lua
+require("fumo").setup({ behavior = "peek", size = 24 })
+```
+
+The face stays above the status line. The sprite rises over 400 ms after
+activity and retreats after 1.8 seconds of rest. Peek uses the normal
+28-column default when size is omitted. Run `tests/peek.lua` and
+`tests/size.lua` with the other headless tests.

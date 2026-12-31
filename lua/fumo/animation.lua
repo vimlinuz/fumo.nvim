@@ -9,7 +9,7 @@ end
 local function idle(p, now)
 	if p.blinkAnchor ~= p.active then
 		p.blinkAnchor = p.active
-		p.blinkAt = p.active + delay()
+		p.blinkAt = now + delay()
 	end
 	local elapsed = now - p.blinkAt
 	if elapsed < 0 then

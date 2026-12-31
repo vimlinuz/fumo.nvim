@@ -59,7 +59,7 @@ function M.open(name)
 		end
 	end
 	return {
-		draw = function(frame, row, col, width, height)
+		draw = function(frame, row, col, width, height, full_height)
 			local load = ""
 			if not loaded then
 				load = command(("a=t,t=f,f=100,i=%d;%s"):format(id, vim.base64.encode(path)))
@@ -67,7 +67,8 @@ function M.open(name)
 			end
 			local x = (frame - 1) % 16 * 192
 			local y = math.floor((frame - 1) / 16) * 192
-			local place = ("a=p,i=%d,p=1,x=%d,y=%d,w=192,h=192,c=%d,r=%d,C=1,z=1"):format(id, x, y, width, height)
+			local crop = math.floor(192 * height / (full_height or height) + 0.5)
+			local place = ("a=p,i=%d,p=1,x=%d,y=%d,w=192,h=%d,c=%d,r=%d,C=1,z=1"):format(id, x, y, crop, width, height)
 			send(load .. "\27" .. "7" .. ("\27[%d;%dH"):format(row + 1, col + 1) .. command(place) .. "\27" .. "8")
 		end,
 		clear = function()

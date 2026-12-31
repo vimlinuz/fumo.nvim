@@ -112,3 +112,14 @@ require("fumo").setup({ variant = "chibi", size = 24 })
 Chibi defaults to 24 × 12 cells. It keeps the central pixels of the compact
 face, brightens eye highlights and compresses the borders and feet. Run
 `tests/chibi.lua` and `tests/size.lua` alongside the headless suites.
+
+## Peek preview
+
+```lua
+require("fumo").setup({ behavior = "peek", size = 24 })
+```
+
+The face stays above the status line. The sprite rises over 400 ms after
+activity and retreats after 1.8 seconds of rest. Peek uses the normal
+28-column default when size is omitted. Run `tests/peek.lua` and
+`tests/size.lua` with the other headless tests.

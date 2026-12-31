@@ -1,1 +1,20 @@
 Restore the optional Codex skills with `nix develop -c skills install --frozen-lockfile`. Run `nix fmt` and `nix flake check` before committing.
+
+## Rebuild bundled frames
+
+Keep the original PNGs outside the checkout. Each source is a 3072 × 1728
+RGBA sheet of 16 × 9 frames. With the two supplied files in order, run
+
+```sh
+nix develop -c nvim --clean -i NONE -l scripts/compile.lua cirno.png reimu.png
+```
+
+The development shell supplies ImageMagick for decoding. Each generated
+text file starts with a palette, then one line per frame in row-major order.
+Each 192 × 192 tile keeps a fixed origin. The compiler removes a one-pixel
+outer margin and samples 5 × 5 blocks to produce 38 × 38 pixels.
+
+Source SHA-256 values
+
+- Cirno `43cd1e273d62610d5c62b338ae72b21ec768e6d20a840f37174308e5b4d2ce26`
+- Reimu `55674e3e639f19012af61db6548576eabb8ff1069fafbbe37dd602d86809ae9b`

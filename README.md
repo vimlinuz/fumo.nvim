@@ -31,6 +31,7 @@ Add `vimlinuz/fumo.nvim` to your plugin manager and call
   "vimlinuz/fumo.nvim",
   opts = {
     character = "cirno",
+    size = "compact", -- "full" uses the original 38 × 19 cells
     enabled = true,
     sleep_ms = 30000,
   },
@@ -55,7 +56,7 @@ Preview any row with `:FumoPlay` and the name in the first column.
 | `type`          | Inserting characters                                    |
 | `search`        | Opening or editing a forward or backward search         |
 
-The 38 × 19 cell float never takes focus. It moves away from the cursor or
+The 28 × 14 cell float never takes focus. It moves away from the cursor or
 hides when space is tight. Empty pixels use the editor background, so the
 rectangle can obscure other text. Fine details and small particles simplify
 at this resolution.

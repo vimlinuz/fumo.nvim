@@ -7,6 +7,7 @@ local plush
 local character, artwork = "cirno", {}
 local choices = { "cirno", "reimu" }
 local sleep_ms = 30000
+local size = "compact"
 
 local function hide(p)
 	if p.win and api.nvim_win_is_valid(p.win) then
@@ -111,7 +112,7 @@ function M.start()
 	end
 	local sprite = artwork[character]
 	if not sprite then
-		sprite = require("fumo.atlas").load(character)
+		sprite = require("fumo.atlas").load(character, size)
 	elseif not art.valid(sprite) or sprite.frames or sprite.width or sprite.height then
 		vim.notify("fumo.nvim - invalid custom artwork for " .. character, vim.log.levels.WARN)
 		return
@@ -172,6 +173,7 @@ end
 function M.setup(opts)
 	opts = opts or {}
 	local name = opts.character or "cirno"
+	assert(opts.size == nil or opts.size == "compact" or opts.size == "full", "Expected compact or full")
 	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
 	assert(
 		opts.sleep_ms == nil or (type(opts.sleep_ms) == "number" and opts.sleep_ms > 0),
@@ -181,6 +183,7 @@ function M.setup(opts)
 	M.stop()
 	character = name
 	artwork = opts.artwork or {}
+	size = opts.size or "compact"
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
 	local actions = { "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }

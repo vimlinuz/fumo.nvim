@@ -24,7 +24,7 @@ Source SHA-256 values
 ## Test
 
 ```sh
-nix develop -c bash -ec 'for suite in frames animation bundled events smoke size redraw overlay chibi peek hd kitty; do
+nix develop -c bash -ec 'for suite in frames animation bundled events smoke size redraw overlay chibi peek hd kitty motion; do
   nvim --clean --headless -i NONE -l "tests/$suite.lua"
 done'
 ```

@@ -42,20 +42,40 @@ Add `vimlinuz/fumo.nvim` to your plugin manager and call
 Set `enabled = false` to start hidden. Selecting a character shows it.
 The Lua module exposes `select(name)`, `start()`, `stop()` and `toggle()`.
 
+## Motion
+
+```lua
+require("fumo").setup({ character = "cirno", variant = "hd", size = 36, motion = "normal" })
+```
+
+Run `:FumoPlay dance` for a single 2.88-second routine. Cirno hops twice,
+lands for 400 ms and hops back. Reimu leans slowly, rebounds, dips and
+springs up with sparkles. Switch with `:FumoCharacter reimu`. Try
+`:FumoPlay orbit` for a 3.1-second front-facing loop in opposite directions.
+Both sequences use only the bundled artwork. Movement snaps to the cell
+grid, travels at most four columns and shrinks when space is tight.
+
+- `"normal"` adds brief typing and save reactions and an occasional shift
+  after 12 seconds of inactivity. Dances and orbits are manual.
+- `"reduced"` keeps frame reactions at a fixed position, disables Peek and
+  substitutes a stationary wave for dance and orbit.
+- `"off"` holds the first pose and disables Peek. Cursor avoidance remains active.
+
 ## Reactions
 
-Preview any row with `:FumoPlay` and the name in the first column.
+Preview an animation with `:FumoPlay` and the name in the first column.
 
-| Animation       | Trigger                                                 |
-| --------------- | ------------------------------------------------------- |
-| `idle`          | Resting, with periodic blinks                           |
-| `left`, `right` | Backward or forward cursor movement                     |
-| `wave`          | Manual greeting                                         |
-| `save`          | Successful buffer write                                 |
-| `error`         | Updated diagnostics with an error in the current buffer |
-| `sleep`         | Inactivity for `sleep_ms`                               |
-| `type`          | Inserting characters                                    |
-| `search`        | Opening or editing a forward or backward search         |
+| Animation        | Trigger                                                 |
+| ---------------- | ------------------------------------------------------- |
+| `idle`           | Resting, with periodic blinks                           |
+| `left`, `right`  | Backward or forward cursor movement                     |
+| `wave`           | Manual greeting                                         |
+| `dance`, `orbit` | Manual choreography                                     |
+| `save`           | Successful buffer write                                 |
+| `error`          | Updated diagnostics with an error in the current buffer |
+| `sleep`          | Inactivity for `sleep_ms`                               |
+| `type`           | Inserting characters                                    |
+| `search`         | Opening or editing a forward or backward search         |
 
 The sprite never takes focus. It moves away from the cursor or hides when space
 is tight. Terminal floats can obscure text in their rectangle. Neovide uses

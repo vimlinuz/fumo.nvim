@@ -12,6 +12,10 @@ local sleep_ms = 30000
 local size = 28
 
 local function hide(p)
+	if p.graphics then
+		p.graphics.clear()
+		p.pose = nil
+	end
 	if p.win and api.nvim_win_is_valid(p.win) then
 		api.nvim_win_close(p.win, true)
 	end
@@ -68,6 +72,13 @@ local function update(p)
 			end
 			row = 1
 		end
+	end
+	if p.graphics then
+		if p.pose ~= pose or p.row ~= row or p.col ~= col then
+			p.graphics.draw(pose, row, col, width, height)
+		end
+		p.pose, p.row, p.col = pose, row, col
+		return
 	end
 	if not api.nvim_buf_is_valid(p.buf) then
 		p.buf = api.nvim_create_buf(false, true)
@@ -135,6 +146,7 @@ function M.start()
 	local p = {
 		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
 		source = sprite.frames and sprite or nil,
+		graphics = hd and sprite.frames and require("fumo.kitty").open(character) or nil,
 		buf = api.nvim_create_buf(false, true),
 		active = uv.now(),
 		timer = uv.new_timer(),

@@ -79,3 +79,26 @@ Widths from 12 through 96 are accepted. Height rounds up to half the width.
 The sprite shrinks to fit and hides below 12 columns, restoring the requested
 size when space returns. The aliases `"compact"` and `"full"` request 28 and
 38 columns. Custom artwork retains its original dimensions.
+
+## HD preview
+
+```lua
+require("fumo").setup({ variant = "hd", size = 48 })
+```
+
+HD defaults to 48 columns. Local Kitty with Neovim 0.12+ can display the
+original 192 × 192 RGBA tiles. The plugin checks for one attached Kitty TUI
+and a matching local Kitty ancestor before sending any graphics commands.
+It loads a metadata-stripped PNG once per selection and updates the same
+[Kitty placement](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
+with each source crop. The image scales to the requested cell rectangle.
+Use a direct local session with access to the plugin files.
+
+Neovide, SSH, tmux, screen and unrecognized clients use a 64 × 64 indexed
+half-block source. Try `size = 64` for one source pixel per half-cell.
+Larger sizes magnify the available detail. Custom art keeps its existing
+renderer. Switching clients while attached or clearing Kitty's graphics
+cache may require toggling off and on again.
+
+Run `tests/size.lua`, `tests/hd.lua` and `tests/kitty.lua` alongside the
+other suites. The Kitty unit test stubs the terminal output.

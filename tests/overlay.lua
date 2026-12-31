@@ -41,3 +41,26 @@ end))
 fumo.stop()
 assert(#marks() == 0)
 print("Overlay passed")
+
+-- Peek crops the lower body. The last visible row stays anchored while
+-- the first visible row rises, including after a character switch.
+api.nvim_buf_set_lines(0, 0, -1, false, vim.fn["repeat"]({ "code" }, 80))
+api.nvim_win_set_cursor(0, { 1, 0 })
+vim.cmd.redraw()
+fumo.setup({ variant = "chibi", behavior = "peek", size = 24 })
+for _, name in ipairs({ "cirno", "reimu" }) do
+	vim.cmd.FumoCharacter(name)
+	local first = marks()
+	assert(#first > 0)
+	local initial = first[1][2]
+	assert(vim.wait(800, function()
+		local m = marks()[1]
+		return m and m[2] <= initial - 2
+	end))
+	for _, mark in ipairs(marks()) do
+		assert(mark[2] < vim.o.lines - vim.o.cmdheight - 2)
+	end
+end
+fumo.stop()
+assert(#marks() == 0)
+print("Chibi Peek overlay passed")

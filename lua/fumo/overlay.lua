@@ -92,6 +92,7 @@ function M.show(p, row, col, h)
 		api.nvim_buf_set_extmark(buf, ns, info.botline - 1, 0, { virt_lines = extra })
 	end
 	p.overlay = {
+		height = h,
 		win = win,
 		buf = buf,
 		tick = tick,

@@ -22,7 +22,12 @@ local function dance(name, ms)
 		local t = ms % 960 / 960
 		return frame(ms < 960 and 3 or 2, t), 3 * pulse(ms / 1920), 0
 	end
-	local t = (ms - 1920) / 960
+	-- Dip into the closed-eye idle frame, then spring back with sparkles.
+	if ms < 2160 then
+		local t = (ms - 1920) / 240
+		return 10 + math.floor(4 * t), 0, -pulse(t)
+	end
+	local t = (ms - 2160) / 720
 	local lift = t < 0.7 and 2 * pulse(t / 0.7) or 0.9 * pulse((t - 0.7) / 0.3)
 	return frame(5, t), 0, lift
 end

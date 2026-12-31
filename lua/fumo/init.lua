@@ -1,3 +1,5 @@
+local motion = require("fumo.motion")
+local mode = "normal"
 local variant = "classic"
 local peek = false
 local sizing = require("fumo.size")
@@ -43,7 +45,7 @@ local function update(p)
 		end
 	end
 	local width, height = p.sprite.width or 19, p.sprite.height or 11
-	if peek and p.source then
+	if peek and p.source and mode == "normal" then
 		height = require("fumo.peek")(p, height, uv.now())
 	end
 	local limit = vim.o.columns - width - 1
@@ -65,19 +67,41 @@ local function update(p)
 	if p.sprite.frames then
 		pose = anim.frame(p, uv.now(), sleep_ms)
 	end
+	local dx, dy = 0, 0
+	if p.sprite.frames then
+		pose, dx, dy = motion.sample(p, uv.now(), pose, sleep_ms)
+	elseif mode == "off" then
+		pose = "idle"
+	end
 	local col = limit
 	local cursor = api.nvim_win_get_cursor(0)
 	local pos = vim.fn.screenpos(0, cursor[1], cursor[2] + 1)
 	local x, y = pos.curscol - 1, pos.row - 1
-	if x >= col - 1 and x <= col + width and y >= row - 1 and y <= row + height then
+	-- Reserve the whole path while moving to prevent corner oscillation.
+	local pad = mode == "normal" and p.source and math.min(4, math.max(0, limit - 2)) or 0
+	if
+		x >= col - 1 - pad
+		and x <= col + width
+		and y >= row - 1 - math.min(2, math.max(0, row - 2))
+		and y <= row + height + 1
+	then
 		col = 1
-		if x <= width + 1 then
+		if x <= width + 1 + pad then
 			if y <= height + 1 then
 				hide(p)
 				return
 			end
 			row = 1
 		end
+	end
+	dx, dy = math.floor(dx + 0.5), math.floor(dy + 0.5)
+	if col == limit then
+		col = math.max(1, col - math.min(dx, pad))
+	else
+		col = math.min(limit, col + math.min(dx, pad))
+	end
+	if row > 1 then
+		row = math.max(2, row - dy)
 	end
 	if p.graphics then
 		if p.pose ~= pose or p.row ~= row or p.col ~= col or p.height ~= height then
@@ -169,6 +193,8 @@ function M.start()
 	end
 	local p = {
 		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
+		character = character,
+		motion = mode,
 		source = sprite.frames and sprite or nil,
 		graphics = variant == "hd" and sprite.frames and require("fumo.kitty").open(character) or nil,
 		buf = api.nvim_create_buf(false, true),
@@ -226,6 +252,10 @@ end
 function M.setup(opts)
 	opts = opts or {}
 	local name = opts.character or "cirno"
+	assert(
+		opts.motion == nil or vim.tbl_contains({ "normal", "reduced", "off" }, opts.motion),
+		"Expected normal, reduced or off"
+	)
 	local defaults = { classic = 28, chibi = 24, hd = 48 }
 	local style = opts.variant or "classic"
 	assert(defaults[style], "Expected classic, chibi or hd")
@@ -242,10 +272,11 @@ function M.setup(opts)
 	artwork = opts.artwork or {}
 	size = requested
 	variant = style
+	mode = opts.motion or "normal"
 	peek = opts.behavior == "peek"
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
-	local actions = { "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }
+	local actions = { "dance", "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }
 	api.nvim_create_user_command("FumoPlay", function(args)
 		assert(vim.tbl_contains(actions, args.args), "Unknown Fumo animation")
 		if plush and plush.sprite.frames then

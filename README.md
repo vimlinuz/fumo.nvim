@@ -123,3 +123,15 @@ The face stays above the status line. The sprite rises over 400 ms after
 activity and retreats after 1.8 seconds of rest. Peek uses the normal
 28-column default when size is omitted. Run `tests/peek.lua` and
 `tests/size.lua` with the other headless tests.
+
+## Neovide overlay experiment
+
+In a single unobstructed Neovide viewport the bundled sprites use temporary
+virtual text over occupied cells and virtual lines below the end of the file.
+This avoids a separate shadowed grid and keeps code visible in gaps. Toggling
+off clears the decorations. Virtual lines can affect scrolling near the end of
+the file. Ambiguous layouts such as wraps, folds and duplicate views, custom
+sprites and terminal Neovim retain the floating window fallback.
+
+Run `tests/overlay.lua` and `tests/redraw.lua` with the same headless command
+as the other suites to check cleanup and row writes.

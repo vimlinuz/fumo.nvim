@@ -7,6 +7,14 @@ function M.draw(buf, sprite, frame)
 	local groups = sprite.groups or {}
 	sprite.groups = groups
 	local pixels = sprite.frames[frame]
+	local previous = sprite.previous
+	if not previous or sprite.buffer ~= buf or sprite.cacheGroups ~= groups then
+		previous = {}
+	end
+	sprite.buffer = buf
+	sprite.cacheGroups = groups
+	sprite.previous = previous
+	sprite.rows = sprite.rows or {}
 	local function group(a, b)
 		local key = a .. b
 		if not groups[key] then
@@ -27,20 +35,25 @@ function M.draw(buf, sprite, frame)
 	for y = 1, sprite.height do
 		local chunks = {}
 		local offset = (y - 1) * 2 * sprite.width
-		for x = 1, sprite.width do
-			local i = offset + x
-			local a = pixels:sub(i, i)
-			local b = pixels:sub(i + sprite.width, i + sprite.width)
-			local glyph = a ~= "." and "▀" or b ~= "." and "▄" or " "
-			local hl = glyph ~= " " and group(a, b) or "Normal"
-			local last = chunks[#chunks]
-			if last and last[2] == hl then
-				last[1] = last[1] .. glyph
-			else
-				chunks[#chunks + 1] = { glyph, hl }
+		local pair = pixels:sub(offset + 1, offset + 2 * sprite.width)
+		if previous[y] ~= pair then
+			previous[y] = pair
+			for x = 1, sprite.width do
+				local i = offset + x
+				local a = pixels:sub(i, i)
+				local b = pixels:sub(i + sprite.width, i + sprite.width)
+				local glyph = a ~= "." and "▀" or b ~= "." and "▄" or " "
+				local hl = glyph ~= " " and group(a, b) or "Normal"
+				local last = chunks[#chunks]
+				if last and last[2] == hl then
+					last[1] = last[1] .. glyph
+				else
+					chunks[#chunks + 1] = { glyph, hl }
+				end
 			end
+			api.nvim_buf_set_extmark(buf, ns, y - 1, 0, { id = y, virt_text = chunks, virt_text_pos = "overlay" })
+			sprite.rows[y] = chunks
 		end
-		api.nvim_buf_set_extmark(buf, ns, y - 1, 0, { id = y, virt_text = chunks, virt_text_pos = "overlay" })
 	end
 end
 return M

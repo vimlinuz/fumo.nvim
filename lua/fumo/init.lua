@@ -1,5 +1,7 @@
 local api, uv = vim.api, vim.uv
 local art = require("fumo.art")
+local anim = require("fumo.animation")
+local render = require("fumo.render")
 local M = {}
 local plush
 local character, artwork = "cirno", {}
@@ -17,8 +19,9 @@ local function update(p)
 	if plush ~= p then
 		return
 	end
-	local limit = vim.o.columns - 20
-	local row = vim.o.lines - vim.o.cmdheight - 13
+	local width, height = p.sprite.width or 19, p.sprite.height or 11
+	local limit = vim.o.columns - width - 1
+	local row = vim.o.lines - vim.o.cmdheight - height - 2
 	if limit < 1 or row < 1 or vim.fn.strdisplaywidth("▀▄") ~= 2 then
 		hide(p)
 		return
@@ -33,14 +36,17 @@ local function update(p)
 	elseif phase >= 2400 and phase < 2600 then
 		pose = "blink"
 	end
+	if p.sprite.frames then
+		pose = anim.frame(p, uv.now(), sleep_ms)
+	end
 	local col = limit
 	local cursor = api.nvim_win_get_cursor(0)
 	local pos = vim.fn.screenpos(0, cursor[1], cursor[2] + 1)
 	local x, y = pos.curscol - 1, pos.row - 1
-	if x >= col - 1 and x <= col + 19 and y >= row - 1 and y <= row + 11 then
+	if x >= col - 1 and x <= col + width and y >= row - 1 and y <= row + height then
 		col = 1
-		if x <= 20 then
-			if y <= 12 then
+		if x <= width + 1 then
+			if y <= height + 1 then
 				hide(p)
 				return
 			end
@@ -50,17 +56,22 @@ local function update(p)
 	if not api.nvim_buf_is_valid(p.buf) then
 		p.buf = api.nvim_create_buf(false, true)
 		p.pose = nil
+		p.sprite.groups = nil
 	end
 	if pose ~= p.pose then
-		art.draw(p.buf, pose, p.sprite)
+		if p.sprite.frames then
+			render.draw(p.buf, p.sprite, pose)
+		else
+			art.draw(p.buf, pose, p.sprite)
+		end
 		p.pose = pose
 	end
 	local config = {
 		relative = "editor",
 		row = row,
 		col = col,
-		width = 19,
-		height = 11,
+		width = width,
+		height = height,
 		focusable = false,
 		style = "minimal",
 		noautocmd = true,
@@ -99,12 +110,14 @@ function M.start()
 		return
 	end
 	local sprite = artwork[character]
-	if not art.valid(sprite) then
-		vim.notify("fumo.nvim - missing or invalid artwork for " .. character, vim.log.levels.WARN)
+	if not sprite then
+		sprite = require("fumo.atlas").load(character)
+	elseif not art.valid(sprite) or sprite.frames or sprite.width or sprite.height then
+		vim.notify("fumo.nvim - invalid custom artwork for " .. character, vim.log.levels.WARN)
 		return
 	end
 	local p = {
-		sprite = vim.deepcopy(sprite),
+		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
 		buf = api.nvim_create_buf(false, true),
 		active = uv.now(),
 		timer = uv.new_timer(),
@@ -126,14 +139,15 @@ function M.start()
 		group = p.group,
 		callback = function()
 			p.pose = nil
+			p.sprite.groups = nil
 		end,
 	})
 	api.nvim_create_autocmd("VimLeavePre", { group = p.group, callback = M.stop })
 	update(p)
 	-- Poll screen geometry too, including changes caused by splits and scrolling.
 	p.timer:start(
-		100,
-		100,
+		40,
+		40,
 		vim.schedule_wrap(function()
 			update(p)
 		end)

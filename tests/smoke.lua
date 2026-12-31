@@ -13,7 +13,7 @@ local function eventually(check, ms)
 	assert(vim.wait(ms or 600, check, 20), "timed out")
 end
 local samples = dofile("tests/pattern.lua")
-fumo.setup()
+fumo.setup({ artwork = { cirno = {}, reimu = {} } })
 assert(not float())
 vim.cmd.FumoCharacter("reimu")
 assert(not float())

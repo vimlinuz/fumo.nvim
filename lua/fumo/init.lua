@@ -1,4 +1,4 @@
-local hd = false
+local variant = "classic"
 local sizing = require("fumo.size")
 local api, uv = vim.api, vim.uv
 local art = require("fumo.art")
@@ -138,7 +138,12 @@ function M.start()
 	end
 	local sprite = artwork[character]
 	if not sprite then
-		sprite = require("fumo.atlas").load(character, hd and "hd" or size <= 28 and "compact" or "full")
+		if variant == "chibi" then
+			sprite = require("fumo.chibi").load(character)
+		else
+			sprite =
+				require("fumo.atlas").load(character, variant == "hd" and "hd" or size <= 28 and "compact" or "full")
+		end
 	elseif not art.valid(sprite) or sprite.frames or sprite.width or sprite.height then
 		vim.notify("fumo.nvim - invalid custom artwork for " .. character, vim.log.levels.WARN)
 		return
@@ -146,7 +151,7 @@ function M.start()
 	local p = {
 		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
 		source = sprite.frames and sprite or nil,
-		graphics = hd and sprite.frames and require("fumo.kitty").open(character) or nil,
+		graphics = variant == "hd" and sprite.frames and require("fumo.kitty").open(character) or nil,
 		buf = api.nvim_create_buf(false, true),
 		active = uv.now(),
 		timer = uv.new_timer(),
@@ -201,8 +206,10 @@ end
 function M.setup(opts)
 	opts = opts or {}
 	local name = opts.character or "cirno"
-	assert(opts.variant == nil or opts.variant == "hd", "Expected variant hd")
-	local requested = sizing.parse(opts.size == nil and opts.variant and 48 or opts.size)
+	local defaults = { classic = 28, chibi = 24, hd = 48 }
+	local style = opts.variant or "classic"
+	assert(defaults[style], "Expected classic, chibi or hd")
+	local requested = sizing.parse(opts.size == nil and defaults[style] or opts.size)
 	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
 	assert(
 		opts.sleep_ms == nil or (type(opts.sleep_ms) == "number" and opts.sleep_ms > 0),
@@ -213,7 +220,7 @@ function M.setup(opts)
 	character = name
 	artwork = opts.artwork or {}
 	size = requested
-	hd = opts.variant == "hd"
+	variant = style
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
 	local actions = { "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }

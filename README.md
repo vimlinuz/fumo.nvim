@@ -102,3 +102,13 @@ cache may require toggling off and on again.
 
 Run `tests/size.lua`, `tests/hd.lua` and `tests/kitty.lua` alongside the
 other suites. The Kitty unit test stubs the terminal output.
+
+## Chibi preview
+
+```lua
+require("fumo").setup({ variant = "chibi", size = 24 })
+```
+
+Chibi defaults to 24 × 12 cells. It keeps the central pixels of the compact
+face, brightens eye highlights and compresses the borders and feet. Run
+`tests/chibi.lua` and `tests/size.lua` alongside the headless suites.

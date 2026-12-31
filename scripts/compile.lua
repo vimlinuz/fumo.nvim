@@ -1,3 +1,4 @@
+local eyes = dofile("scripts/eyes.lua")
 -- Run with nvim -l scripts/compile.lua <cirno.png> <reimu.png>.
 -- Each sheet uses the same coordinate system, including the jump and shadow.
 local colors = {
@@ -20,8 +21,8 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 	local rgba = run({ "magick", path, "-depth", "8", "rgba:-" })
 	assert(#rgba == 3072 * 1728 * 4)
 	local palette = {}
-	local output = { common .. " " .. colors[name] }
-	for hex in output[1]:gmatch("%x+") do
+	local header = { common .. " " .. colors[name] }
+	for hex in header[1]:gmatch("%x+") do
 		table.insert(palette, { tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5), 16) })
 	end
 	assert(#palette <= #alphabet)
@@ -37,31 +38,33 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 	end
 	-- Average premultiplied samples to avoid dark fringes on translucent edges.
 	-- Give the darkest stitch a little extra weight in high contrast cells.
-	local function sample(x, y)
+	local function sample(x, y, step, ox, oy)
 		local red, green, blue, alpha = 0, 0, 0, 0
 		local white = 0
 		local low, dr, dg, db = 766, 0, 0, 0
-		for dy = 0, 4 do
-			for dx = 0, 4 do
-				local j = 4 * ((y + dy) * 3072 + x + dx)
-				local r, g, b, a = rgba:byte(j + 1, j + 4)
-				red, green, blue, alpha = red + r * a, green + g * a, blue + b * a, alpha + a
-				if a > 210 and math.min(r, g, b) > 235 then
-					white = white + 1
-				end
-				if a > 210 and r + g + b < low then
-					low, dr, dg, db = r + g + b, r, g, b
+		for dy = 0, step - 1 do
+			for dx = 0, step - 1 do
+				if x + dx >= ox and y + dy >= oy and x + dx < ox + 192 and y + dy < oy + 192 then
+					local j = 4 * ((y + dy) * 3072 + x + dx)
+					local r, g, b, a = rgba:byte(j + 1, j + 4)
+					red, green, blue, alpha = red + r * a, green + g * a, blue + b * a, alpha + a
+					if a > 210 and math.min(r, g, b) > 235 then
+						white = white + 1
+					end
+					if a > 210 and r + g + b < low then
+						low, dr, dg, db = r + g + b, r, g, b
+					end
 				end
 			end
 		end
-		if alpha < 25 * 115 then
+		if alpha < step * step * 115 then
 			return "."
 		end
 		local r, g, b = red / alpha, green / alpha, blue / alpha
 		-- Preserve tiny embroidered lines against skin and white bow trim.
 		if r > 165 and r > b + 12 and g > 120 and low < 240 then
 			return nearest(dr, dg, db)
-		elseif white >= 6 and r > g + 35 then
+		elseif white >= step * step * 0.24 and r > g + 35 then
 			return nearest(255, 225, 229)
 		end
 		if r + g + b - low > 275 then
@@ -69,18 +72,35 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 		end
 		return nearest(r, g, b)
 	end
-	for row = 0, 8 do
-		for col = 0, 15 do
-			local pixels = {}
-			for y = 0, 37 do
-				for x = 0, 37 do
-					table.insert(pixels, sample(col * 192 + x * 5 + 1, row * 192 + y * 5 + 1))
+	for _, size in ipairs({ 38, 28 }) do
+		local step = size == 38 and 5 or 7
+		local margin = (192 - size * step) / 2
+		local output = { header[1] }
+		for row = 0, 8 do
+			for col = 0, 15 do
+				local pixels = {}
+				for y = 0, size - 1 do
+					for x = 0, size - 1 do
+						table.insert(
+							pixels,
+							sample(
+								col * 192 + x * step + margin,
+								row * 192 + y * step + margin,
+								step,
+								col * 192,
+								row * 192
+							)
+						)
+					end
 				end
+				if size == 28 then
+					eyes(rgba, 4 * (row * 192 * 3072 + col * 192), name, pixels, nearest)
+				end
+				local frame = table.concat(pixels)
+				assert(frame:find("[^.]"), "empty frame")
+				table.insert(output, frame)
 			end
-			local frame = table.concat(pixels)
-			assert(frame:find("[^.]"), "empty frame")
-			table.insert(output, frame)
 		end
+		assert(vim.fn.writefile(output, "lua/fumo/assets/" .. name .. (size == 38 and ".txt" or "-compact.txt")) == 0)
 	end
-	assert(vim.fn.writefile(output, "lua/fumo/assets/" .. name .. ".txt") == 0)
 end

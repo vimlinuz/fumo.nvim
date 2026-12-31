@@ -11,8 +11,9 @@ nix develop -c nvim --clean -i NONE -l scripts/compile.lua cirno.png reimu.png
 
 The development shell supplies ImageMagick for decoding. Each generated
 text file starts with a palette, then one line per frame in row-major order.
-Each 192 × 192 tile keeps a fixed origin. The compiler removes a one-pixel
+Each 192 × 192 tile keeps a fixed origin. The full version removes a one-pixel
 outer margin and samples 5 × 5 blocks to produce 38 × 38 pixels.
+The compact version samples 7 × 7 blocks with two transparent pixels of padding per side. It keeps the same palette and emphasizes paired, open irises detected in the source.
 
 Source SHA-256 values
 

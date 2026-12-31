@@ -63,3 +63,17 @@ for _, mode in ipairs({ "reduced", "off" }) do
 end
 assert(not pcall(fumo.setup, { motion = "invalid" }))
 print("Dance, reduced motion and grid bounds passed")
+local cirno = { character = "cirno" }
+anim.play(cirno, "dance", 0)
+for _, t in ipairs({ 1060, 1200, 1400 }) do
+	local pose, x, y = motion.sample(cirno, t, 1, 30000)
+	assert(pose == 1 and x == 4 and y == 0)
+end
+for _, name in ipairs({ "cirno", "reimu" }) do
+	local p = { character = name }
+	anim.play(p, "orbit", 0)
+	assert(p.until_ms == 3100)
+	local _, x, y = motion.sample(p, 775, 1, 30000)
+	assert(math.abs(x - 2) < 0.01 and y == (name == "cirno" and 1 or -1))
+end
+print("Landing and orbit passed")

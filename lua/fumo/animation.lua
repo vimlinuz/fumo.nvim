@@ -13,8 +13,9 @@ local clips = {
 	search = { 9, 90 },
 }
 function M.play(p, name, now)
-	if name == "dance" then
-		p.active, p.since, p.action, p.until_ms = now, now, name, now + motion.duration
+	if name == "dance" or name == "orbit" then
+		p.active, p.since, p.action, p.until_ms =
+			now, now, name, now + (name == "orbit" and motion.orbit or motion.duration)
 		return
 	end
 	local clip = clips[name]
@@ -39,7 +40,7 @@ function M.frame(p, now, sleep_ms)
 		elapsed = math.max(0, elapsed % 4400 - 2640)
 	end
 	local clip = clips[name]
-	if name == "dance" then
+	if name == "dance" or name == "orbit" then
 		return 1
 	end
 	return (clip[1] - 1) * 16 + math.floor(elapsed / clip[2]) % 16 + 1

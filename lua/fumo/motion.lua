@@ -1,6 +1,6 @@
 -- Positions are measured inward from the resting corner. Each phrase ends
 -- at rest. Sampling elapsed time keeps skipped timer ticks from drifting.
-local M = { duration = 2880 }
+local M = { duration = 2880, orbit = 3100 }
 local function ease(t)
 	return (1 - math.cos(math.pi * t)) / 2
 end
@@ -12,15 +12,23 @@ local function frame(row, t)
 end
 local function dance(name, ms)
 	if name == "cirno" then
-		local beat = math.floor(ms / 720)
-		local t = ms % 720 / 720
-		local x = beat % 2 == 0 and ease(t) or 1 - ease(t)
-		return frame(beat % 2 == 0 and 5 or 8, t), 4 * x, 2 * pulse(t)
+		-- Two quick hops, then 400 ms planted before changing direction.
+		local beat = ms % 1440
+		local out = ms < 1440
+		if beat >= 1040 then
+			return 1, out and 4 or 0, 0
+		end
+		local t = beat % 520 / 520
+		local x = (beat < 520 and 0 or 2) + 2 * ease(t)
+		return frame(beat < 520 and 5 or 8, t), out and x or 4 - x, (beat < 520 and 1.4 or 2) * pulse(t)
 	end
 	-- A slower two-count sway followed by a bow and a smaller rebound.
-	if ms < 1920 then
-		local t = ms % 960 / 960
-		return frame(ms < 960 and 3 or 2, t), 3 * pulse(ms / 1920), 0
+	if ms < 1200 then
+		local t = ms / 1200
+		return frame(3, t), 3 * ease(t), 0
+	elseif ms < 1920 then
+		local t = (ms - 1200) / 720
+		return frame(2, t), 3 * (1 - ease(t)), pulse(t)
 	end
 	-- Dip into the closed-eye idle frame, then spring back with sparkles.
 	if ms < 2160 then
@@ -38,6 +46,9 @@ function M.sample(p, now, pose, sleep_ms)
 	local action = p.until_ms and now < p.until_ms and p.action
 	local age = now - p.active
 	if p.motion == "reduced" then
+		if action == "orbit" then
+			return frame(4, (now - p.since) / M.orbit), 0, 0
+		end
 		if action == "dance" then
 			return frame(4, (now - p.since) / M.duration), 0, 0
 		end
@@ -45,6 +56,13 @@ function M.sample(p, now, pose, sleep_ms)
 	end
 	if action == "dance" then
 		return dance(p.character, now - p.since)
+	elseif action == "orbit" then
+		local t = (now - p.since) / M.orbit
+		if p.character == "reimu" then
+			t = 1 - t
+		end
+		local angle = 2 * math.pi * t
+		return frame(t < 0.5 and 3 or 2, (2 * t) % 1), 2 * (1 - math.cos(angle)), math.sin(angle)
 	end
 	if action == "type" then
 		local t = math.min(1, (now - p.since) / 360)

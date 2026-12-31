@@ -18,6 +18,14 @@ vim.fn.mkdir("lua/fumo/assets", "p")
 for index, name in ipairs({ "cirno", "reimu" }) do
 	local path = assert(arg[index], "missing sheet")
 	assert(run({ "magick", "identify", "-format", "%wx%h", path }) == "3072x1728")
+	run({
+		"magick",
+		path,
+		"-strip",
+		"-define",
+		"png:exclude-chunks=date,time",
+		"png32:lua/fumo/assets/" .. name .. "-hd.png",
+	})
 	local rgba = run({ "magick", path, "-depth", "8", "rgba:-" })
 	assert(#rgba == 3072 * 1728 * 4)
 	local palette = {}
@@ -72,8 +80,8 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 		end
 		return nearest(r, g, b)
 	end
-	for _, size in ipairs({ 38, 28 }) do
-		local step = size == 38 and 5 or 7
+	for _, size in ipairs({ 38, 28, 64 }) do
+		local step = size == 38 and 5 or size == 64 and 3 or 7
 		local margin = (192 - size * step) / 2
 		local output = { header[1] }
 		for row = 0, 8 do
@@ -101,6 +109,11 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 				table.insert(output, frame)
 			end
 		end
-		assert(vim.fn.writefile(output, "lua/fumo/assets/" .. name .. (size == 38 and ".txt" or "-compact.txt")) == 0)
+		assert(
+			vim.fn.writefile(
+				output,
+				"lua/fumo/assets/" .. name .. (size == 38 and ".txt" or size == 64 and "-hd.txt" or "-compact.txt")
+			) == 0
+		)
 	end
 end

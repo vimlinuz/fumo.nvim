@@ -135,6 +135,9 @@ function M.start()
 			end
 		end,
 	})
+	if p.sprite.frames then
+		require("fumo.events").attach(p)
+	end
 	api.nvim_create_autocmd("ColorScheme", {
 		group = p.group,
 		callback = function()

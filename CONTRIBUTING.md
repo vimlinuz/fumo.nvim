@@ -18,3 +18,14 @@ Source SHA-256 values
 
 - Cirno `43cd1e273d62610d5c62b338ae72b21ec768e6d20a840f37174308e5b4d2ce26`
 - Reimu `55674e3e639f19012af61db6548576eabb8ff1069fafbbe37dd602d86809ae9b`
+
+## Test
+
+```sh
+nix develop -c bash -ec 'for suite in frames animation bundled events smoke; do
+  nvim --clean --headless -i NONE -l "tests/$suite.lua"
+done'
+```
+
+The smoke test deliberately passes two invalid custom overrides to exercise
+validation. The default bundled characters should load without warnings.

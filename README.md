@@ -1,55 +1,72 @@
 # fumo.nvim
 
-A pure Lua renderer for Neovim 0.10+ and Neovide. It draws colored Unicode
-half-blocks in a nonfocusable float, moves away from the cursor and hides
-when space is tight. Use a true-color terminal and a font with single-cell
-▀ and ▄ glyphs.
+Cirno and Reimu sit in the corner of Neovim or Neovide. They blink,
+follow cursor movement, react to typing and searches, celebrate writes,
+and fall asleep when you pause. Cirno has snowflakes and Reimu has sparkles.
 
-**No character artwork is bundled.** The two supported slots are `cirno`
-and `reimu`. Selecting a slot with missing or malformed artwork closes the
-float and shows a warning. No timer runs until valid artwork is available.
+The plugin plays 144 bundled frames per character in pure Lua. It needs
+Neovim 0.10+ and a font with single-cell ▀ and ▄ glyphs. Use true color in
+a terminal. No image protocol or external runtime tools are required.
 
-## Try the renderer
+## Try it
 
-From the checkout, run this isolated demo with geometric test patterns.
+From the checkout, launch an isolated six-second sleep demo.
 
 ```sh
 nix develop -c nvim --clean -i NONE --cmd 'set rtp^=.' \
-  +'lua require("fumo").setup({artwork=dofile("tests/pattern.lua"), sleep_ms=6000})'
+  +'lua require("fumo").setup({sleep_ms=6000})'
 ```
 
-For an installed Neovide, replace `nvim` with `neovide --` in that command.
-Try `:FumoCharacter reimu` for mint stripes and `:FumoCharacter cirno` for
-peach. Type to lift the pattern, pause for a blink and wait six seconds
-for it to settle lower. Use `:FumoToggle` to hide or show it.
+For an installed Neovide, replace `nvim` with `neovide --`. Run
+`:FumoPlay wave`, then `:FumoCharacter reimu` and `:FumoPlay save`.
+Switch back with `:FumoCharacter cirno`. Use `:FumoToggle` to hide or show.
 
-## Configure
+## Install
 
-Add `vimlinuz/fumo.nvim` with your plugin manager, then call this once.
+Add `vimlinuz/fumo.nvim` to your plugin manager and call
+`require("fumo").setup()`. For example, with lazy.nvim the defaults are
 
 ```lua
-require("fumo").setup({
-  character = "cirno",
-  enabled = true,
-  sleep_ms = 30000,
-  artwork = {}, -- supply your own frames here
-})
+{
+  "vimlinuz/fumo.nvim",
+  opts = {
+    character = "cirno",
+    enabled = true,
+    sleep_ms = 30000,
+  },
+}
 ```
 
-Set `artwork.cirno` and `artwork.reimu` to tables containing a `palette`
-and an `idle` frame. Optional `blink`, `type` and `sleep` frames fall back
-to idle. Each frame is a list of 22 strings, each 19 ASCII characters
-wide. Use dots for empty pixels and letters or digits as palette keys.
-A palette maps each key to a hex color such as `{ a = "#78dfc2" }`.
-See [the test patterns](tests/pattern.lua) for a complete example.
+Set `enabled = false` to start hidden. Selecting a character shows it.
+The Lua module exposes `select(name)`, `start()`, `stop()` and `toggle()`.
 
-Setting `enabled = false` defers startup. Selecting a character starts it
-even when hidden. The Lua module also exposes `select(name)`, `start()`,
-`stop()` and `toggle()`. The float can obscure text in its 19 × 11 cells.
-Position and animation update every 100 ms.
+## Reactions
 
-## Development
+Preview any row with `:FumoPlay` and the name in the first column.
 
-Run `nix develop -c nvim --clean --headless -i NONE -l tests/smoke.lua`.
-The missing-art warnings are expected. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for formatting and skill restoration.
+| Animation       | Trigger                                                 |
+| --------------- | ------------------------------------------------------- |
+| `idle`          | Resting, with periodic blinks                           |
+| `left`, `right` | Backward or forward cursor movement                     |
+| `wave`          | Manual greeting                                         |
+| `save`          | Successful buffer write                                 |
+| `error`         | Updated diagnostics with an error in the current buffer |
+| `sleep`         | Inactivity for `sleep_ms`                               |
+| `type`          | Inserting characters                                    |
+| `search`        | Opening or editing a forward or backward search         |
+
+The 38 × 19 cell float never takes focus. It moves away from the cursor or
+hides when space is tight. Empty pixels use the editor background, so the
+rectangle can obscure other text. Fine details and small particles simplify
+at this resolution.
+
+## Custom frames
+
+Optional `artwork.cirno` and `artwork.reimu` overrides still accept the
+smaller 19 × 22 pixel format. Each override needs a `palette` and an `idle`
+frame. Optional `blink`, `type` and `sleep` frames fall back to idle.
+Use 22 strings of 19 ASCII characters per frame. Dots mark empty pixels.
+Map letters or digits to colors such as `{ a = "#78dfc2" }`.
+See [the test patterns](tests/pattern.lua) for an example.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and asset compilation.

@@ -38,6 +38,8 @@ vim.diagnostic.set(
 	{ { lnum = 0, col = 0, message = "sample", severity = vim.diagnostic.severity.ERROR } }
 )
 expect(6)
+vim.cmd.FumoPlay("wave")
+expect(4)
 fumo.stop()
 fumo.setup({ character = "reimu", sleep_ms = 100 })
 expect(7)

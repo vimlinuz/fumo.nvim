@@ -183,6 +183,19 @@ function M.setup(opts)
 	artwork = opts.artwork or {}
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
+	local actions = { "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }
+	api.nvim_create_user_command("FumoPlay", function(args)
+		assert(vim.tbl_contains(actions, args.args), "Unknown Fumo animation")
+		if plush and plush.sprite.frames then
+			plush.action = nil
+			anim.play(plush, args.args, uv.now())
+		end
+	end, {
+		nargs = 1,
+		complete = function()
+			return actions
+		end,
+	})
 	api.nvim_create_user_command("FumoCharacter", function(args)
 		M.select(args.args)
 	end, {

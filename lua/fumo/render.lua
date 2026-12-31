@@ -1,0 +1,46 @@
+local api = vim.api
+local ns = api.nvim_create_namespace("fumo.frames")
+local M = {}
+-- Cache color pairs per selection. Reuse the same extmark IDs across frames
+-- so a redraw never sees an empty buffer between poses.
+function M.draw(buf, sprite, frame)
+	local groups = sprite.groups or {}
+	sprite.groups = groups
+	local pixels = sprite.frames[frame]
+	local function group(a, b)
+		local key = a .. b
+		if not groups[key] then
+			local fg, bg = sprite.palette[a], sprite.palette[b]
+			local name = string.format("FumoPair%s_%s", fg and fg:sub(2) or "X", bg and bg:sub(2) or "X")
+			api.nvim_set_hl(0, name, { fg = fg or bg, bg = fg and bg or nil })
+			groups[key] = name
+		end
+		return groups[key]
+	end
+	if api.nvim_buf_line_count(buf) ~= sprite.height then
+		local lines = {}
+		for i = 1, sprite.height do
+			lines[i] = ""
+		end
+		api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+	end
+	for y = 1, sprite.height do
+		local chunks = {}
+		local offset = (y - 1) * 2 * sprite.width
+		for x = 1, sprite.width do
+			local i = offset + x
+			local a = pixels:sub(i, i)
+			local b = pixels:sub(i + sprite.width, i + sprite.width)
+			local glyph = a ~= "." and "▀" or b ~= "." and "▄" or " "
+			local hl = glyph ~= " " and group(a, b) or "Normal"
+			local last = chunks[#chunks]
+			if last and last[2] == hl then
+				last[1] = last[1] .. glyph
+			else
+				chunks[#chunks + 1] = { glyph, hl }
+			end
+		end
+		api.nvim_buf_set_extmark(buf, ns, y - 1, 0, { id = y, virt_text = chunks, virt_text_pos = "overlay" })
+	end
+end
+return M

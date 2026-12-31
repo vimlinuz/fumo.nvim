@@ -1,3 +1,4 @@
+local overlay = require("fumo.overlay")
 local api, uv = vim.api, vim.uv
 local art = require("fumo.art")
 local anim = require("fumo.animation")
@@ -9,6 +10,7 @@ local choices = { "cirno", "reimu" }
 local sleep_ms = 30000
 
 local function hide(p)
+	overlay.clear(p)
 	if p.win and api.nvim_win_is_valid(p.win) then
 		api.nvim_win_close(p.win, true)
 	end
@@ -57,6 +59,7 @@ local function update(p)
 		p.buf = api.nvim_create_buf(false, true)
 		p.pose = nil
 		p.sprite.groups = nil
+		overlay.clear(p)
 	end
 	if pose ~= p.pose then
 		if p.sprite.frames then
@@ -65,6 +68,16 @@ local function update(p)
 			art.draw(p.buf, pose, p.sprite)
 		end
 		p.pose = pose
+	end
+	if vim.g.neovide and p.sprite.frames then
+		if overlay.show(p, row, col) then
+			if p.win and api.nvim_win_is_valid(p.win) then
+				api.nvim_win_close(p.win, true)
+			end
+			p.win = nil
+			return
+		end
+		overlay.clear(p)
 	end
 	local config = {
 		relative = "editor",
@@ -143,6 +156,7 @@ function M.start()
 		callback = function()
 			p.pose = nil
 			p.sprite.groups = nil
+			overlay.clear(p)
 		end,
 	})
 	api.nvim_create_autocmd("VimLeavePre", { group = p.group, callback = M.stop })

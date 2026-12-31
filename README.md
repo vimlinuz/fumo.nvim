@@ -70,3 +70,15 @@ Map letters or digits to colors such as `{ a = "#78dfc2" }`.
 See [the test patterns](tests/pattern.lua) for an example.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and asset compilation.
+
+## Neovide overlay experiment
+
+In a single unobstructed Neovide viewport the bundled sprites use temporary
+virtual text over occupied cells and virtual lines below the end of the file.
+This avoids a separate shadowed grid and keeps code visible in gaps. Toggling
+off clears the decorations. Virtual lines can affect scrolling near the end of
+the file. Ambiguous layouts such as wraps, folds and duplicate views, custom
+sprites and terminal Neovim retain the floating window fallback.
+
+Run `tests/overlay.lua` and `tests/redraw.lua` with the same headless command
+as the other suites to check cleanup and row writes.

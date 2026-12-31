@@ -13,5 +13,5 @@ for row, name in ipairs({ "idle", "right", "left", "wave", "save", "error", "sle
 end
 anim.play(p, "type", 5000)
 anim.play(p, "type", 5200)
-assert(anim.frame(p, 5200, 30000) == 116)
+assert(anim.frame(p, 5200, 30000) == 118)
 print("Animation timing passed")

@@ -29,6 +29,7 @@
             inputsFrom = [ fmt.config.build.devShell ];
             packages = with pkgs; [
               git
+              imagemagick
               neovim
               skills
             ];

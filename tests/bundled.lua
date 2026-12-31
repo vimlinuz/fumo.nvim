@@ -30,7 +30,7 @@ vim.cmd.FumoCharacter("reimu")
 assert(first ~= verify())
 vim.cmd.FumoCharacter("cirno")
 assert(first == verify())
-vim.o.lines = 16
+vim.o.lines = 10
 assert(vim.wait(400, function()
 	return not float()
 end))

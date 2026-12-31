@@ -31,7 +31,7 @@ Add `vimlinuz/fumo.nvim` to your plugin manager and call
   "vimlinuz/fumo.nvim",
   opts = {
     character = "cirno",
-    size = "compact", -- "full" uses the original 38 × 19 cells
+    size = 28, -- width in columns, e.g. 24 for a 24 × 12 sprite
     enabled = true,
     sleep_ms = 30000,
   },
@@ -56,7 +56,7 @@ Preview any row with `:FumoPlay` and the name in the first column.
 | `type`          | Inserting characters                                    |
 | `search`        | Opening or editing a forward or backward search         |
 
-The 28 × 14 cell float never takes focus. It moves away from the cursor or
+The default 28 × 14 cell float never takes focus. It moves away from the cursor or
 hides when space is tight. Empty pixels use the editor background, so the
 rectangle can obscure other text. Fine details and small particles simplify
 at this resolution.
@@ -71,3 +71,11 @@ Map letters or digits to colors such as `{ a = "#78dfc2" }`.
 See [the test patterns](tests/pattern.lua) for an example.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and asset compilation.
+
+## Size
+
+Use `require("fumo").setup({ size = 24 })` to request a 24-column sprite.
+Widths from 12 through 96 are accepted. Height rounds up to half the width.
+The sprite shrinks to fit and hides below 12 columns, restoring the requested
+size when space returns. The aliases `"compact"` and `"full"` request 28 and
+38 columns. Custom artwork retains its original dimensions.

@@ -8,8 +8,8 @@ local colors = {
 local common =
 	"151421 282235 403c53 615679 898199 b7b1c6 d4cfe1 ece7f6 ffffff 663934 94594c b6806c d39981 e2ad95 f1c3a8 f8d2bb ffe1cf ffebe2 8a001c d40d1c ff3338 f67472 73e9ff 37baff c3f0ff b994ff ffdb49"
 local alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-local function run(args)
-	local result = vim.system(args):wait()
+local function run(args, stdin)
+	local result = vim.system(args, { stdin = stdin }):wait()
 	assert(result.code == 0, result.stderr)
 	return result.stdout
 end
@@ -18,16 +18,26 @@ vim.fn.mkdir("lua/fumo/assets", "p")
 for index, name in ipairs({ "cirno", "reimu" }) do
 	local path = assert(arg[index], "missing sheet")
 	assert(run({ "magick", "identify", "-format", "%wx%h", path }) == "3072x1728")
-	run({
-		"magick",
-		path,
-		"-strip",
-		"-define",
-		"png:exclude-chunks=date,time",
-		"png32:lua/fumo/assets/" .. name .. "-hd.png",
-	})
 	local rgba = run({ "magick", path, "-depth", "8", "rgba:-" })
 	assert(#rgba == 3072 * 1728 * 4)
+	local strip = dofile("scripts/tilt.lua")(rgba, name)
+	run(
+		{
+			"magick",
+			path,
+			"-size",
+			"3072x192",
+			"-depth",
+			"8",
+			"rgba:-",
+			"-append",
+			"-strip",
+			"-define",
+			"png:exclude-chunks=date,time",
+			"png32:lua/fumo/assets/" .. name .. "-hd.png",
+		},
+		strip
+	)
 	local palette = {}
 	local header = { common .. " " .. colors[name] }
 	for hex in header[1]:gmatch("%x+") do

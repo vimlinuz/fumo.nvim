@@ -79,3 +79,13 @@ Widths from 12 through 96 are accepted. Height rounds up to half the width.
 The sprite shrinks to fit and hides below 12 columns, restoring the requested
 size when space returns. The aliases `"compact"` and `"full"` request 28 and
 38 columns. Custom artwork retains its original dimensions.
+
+## Chibi preview
+
+```lua
+require("fumo").setup({ variant = "chibi", size = 24 })
+```
+
+Chibi defaults to 24 × 12 cells. It keeps the central pixels of the compact
+face, brightens eye highlights and compresses the borders and feet. Run
+`tests/chibi.lua` and `tests/size.lua` alongside the headless suites.

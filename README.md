@@ -31,6 +31,7 @@ Add `vimlinuz/fumo.nvim` to your plugin manager and call
   "vimlinuz/fumo.nvim",
   opts = {
     character = "cirno",
+    variant = "classic",
     size = 28, -- width in columns, e.g. 24 for a 24 × 12 sprite
     enabled = true,
     sleep_ms = 30000,
@@ -56,10 +57,9 @@ Preview any row with `:FumoPlay` and the name in the first column.
 | `type`          | Inserting characters                                    |
 | `search`        | Opening or editing a forward or backward search         |
 
-The default 28 × 14 cell float never takes focus. It moves away from the cursor or
-hides when space is tight. Empty pixels use the editor background, so the
-rectangle can obscure other text. Fine details and small particles simplify
-at this resolution.
+The sprite never takes focus. It moves away from the cursor or hides when space
+is tight. Terminal floats can obscure text in their rectangle. Neovide uses
+an overlay where possible. Small particles simplify at low resolutions.
 
 ## Custom frames
 
@@ -72,6 +72,21 @@ See [the test patterns](tests/pattern.lua) for an example.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and asset compilation.
 
+## Combine style and behavior
+
+```lua
+require("fumo").setup({
+  character = "reimu",
+  variant = "chibi",
+  behavior = "peek",
+  size = 24,
+})
+```
+
+Choose `classic`, `chibi` or `hd`. Omit `size` to use the style default of
+28, 24 or 48 columns respectively. Use `size = 38` with `classic` to match
+the original release. Character switching keeps these choices.
+
 ## Size
 
 Use `require("fumo").setup({ size = 24 })` to request a 24-column sprite.
@@ -80,7 +95,7 @@ The sprite shrinks to fit and hides below 12 columns, restoring the requested
 size when space returns. The aliases `"compact"` and `"full"` request 28 and
 38 columns. Custom artwork retains its original dimensions.
 
-## HD preview
+## HD
 
 ```lua
 require("fumo").setup({ variant = "hd", size = 48 })
@@ -100,20 +115,16 @@ Larger sizes magnify the available detail. Custom art keeps its existing
 renderer. Switching clients while attached or clearing Kitty's graphics
 cache may require toggling off and on again.
 
-Run `tests/size.lua`, `tests/hd.lua` and `tests/kitty.lua` alongside the
-other suites. The Kitty unit test stubs the terminal output.
-
-## Chibi preview
+## Chibi
 
 ```lua
 require("fumo").setup({ variant = "chibi", size = 24 })
 ```
 
 Chibi defaults to 24 × 12 cells. It keeps the central pixels of the compact
-face, brightens eye highlights and compresses the borders and feet. Run
-`tests/chibi.lua` and `tests/size.lua` alongside the headless suites.
+face, brightens eye highlights and compresses the borders and feet.
 
-## Peek preview
+## Peek
 
 ```lua
 require("fumo").setup({ behavior = "peek", size = 24 })
@@ -121,10 +132,11 @@ require("fumo").setup({ behavior = "peek", size = 24 })
 
 The face stays above the status line. The sprite rises over 400 ms after
 activity and retreats after 1.8 seconds of rest. Peek uses the normal
-28-column default when size is omitted. Run `tests/peek.lua` and
-`tests/size.lua` with the other headless tests.
+28-column default with the classic variant. Omit `behavior` for a stationary
+sprite. Peek works with all three bundled styles and clips the lower body
+without stretching the image.
 
-## Neovide overlay experiment
+## Neovide overlay
 
 In a single unobstructed Neovide viewport the bundled sprites use temporary
 virtual text over occupied cells and virtual lines below the end of the file.
@@ -132,6 +144,3 @@ This avoids a separate shadowed grid and keeps code visible in gaps. Toggling
 off clears the decorations. Virtual lines can affect scrolling near the end of
 the file. Ambiguous layouts such as wraps, folds and duplicate views, custom
 sprites and terminal Neovim retain the floating window fallback.
-
-Run `tests/overlay.lua` and `tests/redraw.lua` with the same headless command
-as the other suites to check cleanup and row writes.

@@ -1,5 +1,27 @@
 local motion = require("fumo.motion")
 local M = {}
+-- Start each blink after a fresh idle interval. Use libuv entropy so separate
+-- editor sessions do not share a sequence or reseed the user's Lua RNG.
+local function delay()
+	local a, b = vim.uv.random(2):byte(1, 2)
+	return 2400 + (a * 256 + b) % 2401
+end
+local function idle(p, now)
+	if p.blinkAnchor ~= p.active then
+		p.blinkAnchor = p.active
+		p.blinkAt = p.active + delay()
+	end
+	local elapsed = now - p.blinkAt
+	if elapsed < 0 then
+		return 1
+	end
+	-- The original eyes close through tiles 11, 12 and 13.
+	if elapsed < 240 then
+		return 11 + math.floor(elapsed / 80)
+	end
+	p.blinkAt = now + delay()
+	return 1
+end
 -- Sheet row, milliseconds per frame. Hold the neutral pose between blinks.
 local clips = {
 	idle = { 1, 110 },
@@ -37,7 +59,7 @@ function M.frame(p, now, sleep_ms)
 	elseif elapsed >= sleep_ms then
 		name, elapsed = "sleep", elapsed - sleep_ms
 	else
-		elapsed = math.max(0, elapsed % 4400 - 2640)
+		return idle(p, now)
 	end
 	local clip = clips[name]
 	if name == "dance" or name == "orbit" then

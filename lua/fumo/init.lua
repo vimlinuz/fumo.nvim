@@ -1,0 +1,181 @@
+local api, uv = vim.api, vim.uv
+local art = require("fumo.art")
+local M = {}
+local plush
+local character, artwork = "cirno", {}
+local choices = { "cirno", "reimu" }
+local sleep_ms = 30000
+
+local function hide(p)
+	if p.win and api.nvim_win_is_valid(p.win) then
+		api.nvim_win_close(p.win, true)
+	end
+	p.win = nil
+end
+
+local function update(p)
+	if plush ~= p then
+		return
+	end
+	local limit = vim.o.columns - 20
+	local row = vim.o.lines - vim.o.cmdheight - 13
+	if limit < 1 or row < 1 or vim.fn.strdisplaywidth("▀▄") ~= 2 then
+		hide(p)
+		return
+	end
+	local elapsed = uv.now() - p.active
+	local phase = elapsed % 8000
+	local pose = "idle"
+	if elapsed >= sleep_ms then
+		pose = "sleep"
+	elseif p.typed and uv.now() - p.typed < 200 then
+		pose = "type"
+	elseif phase >= 2400 and phase < 2600 then
+		pose = "blink"
+	end
+	local col = limit
+	local cursor = api.nvim_win_get_cursor(0)
+	local pos = vim.fn.screenpos(0, cursor[1], cursor[2] + 1)
+	local x, y = pos.curscol - 1, pos.row - 1
+	if x >= col - 1 and x <= col + 19 and y >= row - 1 and y <= row + 11 then
+		col = 1
+		if x <= 20 then
+			if y <= 12 then
+				hide(p)
+				return
+			end
+			row = 1
+		end
+	end
+	if not api.nvim_buf_is_valid(p.buf) then
+		p.buf = api.nvim_create_buf(false, true)
+		p.pose = nil
+	end
+	if pose ~= p.pose then
+		art.draw(p.buf, pose, p.sprite)
+		p.pose = pose
+	end
+	local config = {
+		relative = "editor",
+		row = row,
+		col = col,
+		width = 19,
+		height = 11,
+		focusable = false,
+		style = "minimal",
+		noautocmd = true,
+		zindex = 45,
+	}
+	if
+		not p.win
+		or not api.nvim_win_is_valid(p.win)
+		or api.nvim_win_get_tabpage(p.win) ~= api.nvim_get_current_tabpage()
+	then
+		hide(p)
+		p.win = api.nvim_open_win(p.buf, false, config)
+		vim.wo[p.win].winhighlight = "NormalFloat:Normal"
+	elseif p.row ~= row or p.col ~= col then
+		api.nvim_win_set_config(p.win, { relative = "editor", row = row, col = col })
+	end
+	p.row, p.col = row, col
+end
+
+function M.stop()
+	local p = plush
+	if not p then
+		return
+	end
+	plush = nil
+	p.timer:close()
+	api.nvim_del_augroup_by_id(p.group)
+	hide(p)
+	if api.nvim_buf_is_valid(p.buf) then
+		api.nvim_buf_delete(p.buf, { force = true })
+	end
+end
+
+function M.start()
+	if plush then
+		return
+	end
+	local sprite = artwork[character]
+	if not art.valid(sprite) then
+		vim.notify("fumo.nvim - missing or invalid artwork for " .. character, vim.log.levels.WARN)
+		return
+	end
+	local p = {
+		sprite = vim.deepcopy(sprite),
+		buf = api.nvim_create_buf(false, true),
+		active = uv.now(),
+		timer = uv.new_timer(),
+		group = api.nvim_create_augroup("Fumo", { clear = true }),
+	}
+	plush = p
+	api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertCharPre", "InsertEnter", "BufEnter" }, {
+		group = p.group,
+		callback = function(ev)
+			p.active = uv.now()
+			if ev.event == "InsertCharPre" then
+				p.typed = p.active
+			elseif ev.event ~= "CursorMovedI" then
+				p.typed = nil
+			end
+		end,
+	})
+	api.nvim_create_autocmd("ColorScheme", {
+		group = p.group,
+		callback = function()
+			p.pose = nil
+		end,
+	})
+	api.nvim_create_autocmd("VimLeavePre", { group = p.group, callback = M.stop })
+	update(p)
+	-- Poll screen geometry too, including changes caused by splits and scrolling.
+	p.timer:start(
+		100,
+		100,
+		vim.schedule_wrap(function()
+			update(p)
+		end)
+	)
+end
+function M.toggle()
+	if plush then
+		M.stop()
+	else
+		M.start()
+	end
+end
+function M.select(name)
+	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
+	M.stop()
+	character = name
+	M.start()
+end
+function M.setup(opts)
+	opts = opts or {}
+	local name = opts.character or "cirno"
+	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
+	assert(
+		opts.sleep_ms == nil or (type(opts.sleep_ms) == "number" and opts.sleep_ms > 0),
+		"Expected positive sleep_ms"
+	)
+	assert(opts.artwork == nil or type(opts.artwork) == "table", "Expected artwork table")
+	M.stop()
+	character = name
+	artwork = opts.artwork or {}
+	sleep_ms = opts.sleep_ms or 30000
+	api.nvim_create_user_command("FumoToggle", M.toggle, {})
+	api.nvim_create_user_command("FumoCharacter", function(args)
+		M.select(args.args)
+	end, {
+		nargs = 1,
+		complete = function()
+			return choices
+		end,
+	})
+	if opts.enabled ~= false then
+		M.start()
+	end
+end
+return M

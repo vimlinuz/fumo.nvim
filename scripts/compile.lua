@@ -2,11 +2,13 @@ local eyes = dofile("scripts/eyes.lua")
 -- Run with nvim -l scripts/compile.lua <cirno.png> <reimu.png>.
 -- Each sheet uses the same coordinate system, including the jump and shadow.
 local colors = {
-	cirno = "06163a 092555 103777 144897 255ab7 3a69c8 5179d1 7496e2 a1bbef 73d9f9 97ffff 4497ac 679bac 7cb4c7 90c7db a5d7ee b6e4fc c4ebff d8f5ff",
-	reimu = "170f11 271a18 352422 432f29 533932 65473d 806054 9b7463 410519 670a22 91102b b0082c ce0029 e6002b f21239 ff3354 ff687a ffbc21 ffe444 fff7a3",
+	cirno = "06163a 092555 103777 144897 255ab7 3a69c8 5179d1 7496e2 a1bbef 73d9f9"
+		.. " 97ffff 4497ac 679bac 7cb4c7 90c7db a5d7ee b6e4fc c4ebff d8f5ff",
+	reimu = "170f11 271a18 352422 432f29 533932 65473d 806054 9b7463 410519 670a22"
+		.. " 91102b b0082c ce0029 e6002b f21239 ff3354 ff687a ffbc21 ffe444 fff7a3",
 }
-local common =
-	"151421 282235 403c53 615679 898199 b7b1c6 d4cfe1 ece7f6 ffffff 663934 94594c b6806c d39981 e2ad95 f1c3a8 f8d2bb ffe1cf ffebe2 8a001c d40d1c ff3338 f67472 73e9ff 37baff c3f0ff b994ff ffdb49"
+local common = "151421 282235 403c53 615679 898199 b7b1c6 d4cfe1 ece7f6 ffffff 663934 94594c"
+	.. " b6806c d39981 e2ad95 f1c3a8 f8d2bb ffe1cf ffebe2 8a001c d40d1c ff3338 f67472 73e9ff 37baff c3f0ff b994ff ffdb49"
 local alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 local function run(args, stdin)
 	local result = vim.system(args, { stdin = stdin }):wait()

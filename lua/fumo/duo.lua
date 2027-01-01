@@ -17,6 +17,9 @@ function M.config(opts)
 	end
 	return d.enabled and vim.deepcopy(d) or nil, times
 end
+function M.clock()
+	return os.date("%H:%M")
+end
 function M.at(times, clock)
 	for i = #times, 1, -1 do
 		if times[i][1] <= clock then
@@ -25,7 +28,7 @@ function M.at(times, clock)
 	end
 	return times[#times][2]
 end
-function M.place(p, now, limit, row, width, pose)
+function M.place(p, now, limit, row, pose)
 	local lead = p.leader or p
 	local cfg = lead.duo
 	local age = now - lead.active

@@ -117,7 +117,7 @@ local function update(p)
 	if p.source then
 		local lead = p.leader or p
 		if p.duo then
-			col, row, pose = duo.place(p, now, limit, row, width, pose)
+			col, row, pose = duo.place(p, now, limit, row, pose)
 			dx, dy = 0, 0
 		end
 		col, row, pose = interaction.place(lead, limit, row, span, height, pose, sleep_ms, col)
@@ -286,32 +286,31 @@ function M.status()
 			or "blocks",
 	}
 end
-local function create(character, leader)
-	local sprite = artwork[character]
+local function create(name, leader)
+	local sprite = artwork[name]
 	local graphics = not sprite
 			and (renderer == "kitty" or renderer == "auto")
 			and (variant == "hd" or renderer == "kitty")
-			and require("fumo.kitty").open(character)
+			and require("fumo.kitty").open(name)
 		or nil
 	if not sprite and not pair and (renderer == "sixel" or renderer == "iterm2") then
-		graphics = require("fumo.terminal").open(renderer, character)
+		graphics = require("fumo.terminal").open(renderer, name)
 	end
 	if graphics then
 		sprite = { frames = {} }
 	elseif not sprite then
 		if variant == "chibi" then
-			sprite = require("fumo.chibi").load(character)
+			sprite = require("fumo.chibi").load(name)
 		else
-			sprite =
-				require("fumo.atlas").load(character, variant == "hd" and "hd" or size <= 28 and "compact" or "full")
+			sprite = require("fumo.atlas").load(name, variant == "hd" and "hd" or size <= 28 and "compact" or "full")
 		end
 	elseif not art.valid(sprite) or sprite.frames or sprite.width or sprite.height then
-		vim.notify("fumo.nvim - invalid custom artwork for " .. character, vim.log.levels.WARN)
+		vim.notify("fumo.nvim - invalid custom artwork for " .. name, vim.log.levels.WARN)
 		return
 	end
 	local p = {
 		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
-		character = character,
+		character = name,
 		motion = mode,
 		sleep_ms = sleep_ms,
 		peek = peek,
@@ -364,7 +363,7 @@ function M.start()
 		return
 	end
 	if #times > 0 then
-		local current = duo.at(times, os.date("%H:%M"))
+		local current = duo.at(times, duo.clock())
 		if current ~= scheduled then
 			character = current
 		end
@@ -388,7 +387,7 @@ function M.start()
 	local function refresh()
 		if #times > 0 and uv.now() >= nextCheck then
 			nextCheck = uv.now() + 10000
-			local nextName = duo.at(times, os.date("%H:%M"))
+			local nextName = duo.at(times, duo.clock())
 			if nextName ~= scheduled then
 				scheduled = nextName
 				M.select(nextName)
@@ -522,7 +521,7 @@ function M.setup(opts)
 	blush = ambient.config(opts)
 	M.stop()
 	pair, times = enabled, slots
-	scheduled = #times > 0 and duo.at(times, os.date("%H:%M")) or nil
+	scheduled = #times > 0 and duo.at(times, duo.clock()) or nil
 	character = scheduled or name
 	choices, actions, clips = names, list, vim.deepcopy(opts.animations or {})
 	renderer = opts.renderer or "auto"

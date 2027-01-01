@@ -5,10 +5,10 @@ for _, name in ipairs({ "cirno", "reimu" }) do
 		return x, y
 	end)
 	local tilt, breath = pose(8), pose(25)
-	local x, y = tilt(82, 96)
-	assert(math.abs(x - 82) > 2)
+	local headX = tilt(82, 96)
+	assert(math.abs(headX - 82) > 2)
 	for _, anchor in ipairs({ { 80, 145 }, { 104, 159 }, { 68, 172 } }) do
-		x, y = tilt(unpack(anchor))
+		local x, y = tilt(unpack(anchor))
 		assert(x == anchor[1] and y == anchor[2])
 	end
 	assert(select(2, breath(100, 140)) > 142)

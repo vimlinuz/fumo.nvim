@@ -102,7 +102,8 @@ function M.play(p, name, now)
 	end
 end
 function M.frame(p, now, sleep_ms)
-	local name, elapsed = "idle", now - p.active
+	local name
+	local elapsed = now - p.active
 	if p.action and now < p.until_ms then
 		name, elapsed = p.action, now - p.since
 		if p.clip then

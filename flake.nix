@@ -11,6 +11,24 @@
       treefmt-nix,
     }:
     let
+      lint =
+        pkgs:
+        pkgs.writeShellApplication {
+          name = "fumo-lint";
+          runtimeInputs = with pkgs; [
+            luaPackages.luacheck
+            statix
+            deadnix
+            cppcheck
+          ];
+          text = ''
+            luacheck --config .luacheckrc -q lua scripts tests
+            statix check flake.nix
+            statix check treefmt.nix
+            deadnix --fail flake.nix treefmt.nix
+            cppcheck --enable=warning,performance,portability --error-exitcode=1 native
+          '';
+        };
       each =
         f:
         nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ] (
@@ -47,6 +65,7 @@
             inputsFrom = [ fmt.config.build.devShell ];
             packages = with pkgs; [
               git
+              (lint pkgs)
               imagemagick
               neovim
               skills
@@ -55,6 +74,15 @@
         }
       );
       formatter = each (_: fmt: fmt.config.build.wrapper);
-      checks = each (_: fmt: { formatting = fmt.config.build.check self; });
+      checks = each (
+        pkgs: fmt: {
+          formatting = fmt.config.build.check self;
+          lint = pkgs.runCommand "fumo-lint-check" { } ''
+            cd ${self}
+            ${lint pkgs}/bin/fumo-lint
+            touch "$out"
+          '';
+        }
+      );
     };
 }

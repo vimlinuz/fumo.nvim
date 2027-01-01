@@ -118,7 +118,6 @@ function M.open(kind, name)
 	-- Keep the reservation in the Neovim grid. Erasing terminal cells
 	-- directly leaves the TUI unaware that the text needs to be restored.
 	local win, area, alternate
-	local group
 	local function clear()
 		if win and api.nvim_win_is_valid(win) then
 			api.nvim_win_close(win, true)

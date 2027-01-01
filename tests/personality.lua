@@ -22,12 +22,12 @@ for i, name in ipairs({ "cirno", "reimu" }) do
 	end))
 	vim.cmd("normal! dd")
 	vim.cmd.FumoPlay("idle")
-	for j = 1, 2 do
+	for _ = 1, 2 do
 		vim.cmd("normal! ohello")
 		vim.cmd("let &ul=&ul")
 		api.nvim_exec_autocmds("TextChanged", {})
 	end
-	for j = 1, 2 do
+	for _ = 1, 2 do
 		vim.cmd("silent undo")
 		api.nvim_exec_autocmds("TextChanged", {})
 	end

@@ -15,11 +15,11 @@ for _, name in ipairs({ "cirno", "reimu" }) do
 			local marks = api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })
 			assert(#marks == width / 2)
 			for _, mark in ipairs(marks) do
-				local width = 0
+				local cells = 0
 				for _, chunk in ipairs(mark[4].virt_text) do
-					width = width + vim.fn.strdisplaywidth(chunk[1])
+					cells = cells + vim.fn.strdisplaywidth(chunk[1])
 				end
-				assert(width == sprite.width)
+				assert(cells == sprite.width)
 			end
 		end
 		api.nvim_buf_delete(buf, { force = true })

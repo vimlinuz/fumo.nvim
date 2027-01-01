@@ -52,21 +52,23 @@ for _, name in ipairs({ "cirno", "reimu" }) do
 	assert(p.timer:is_closing())
 end
 print("Typing pause passed")
-local draws = {}
+local draws
 require("fumo.kitty").open = function()
 	return {
 		clear = function() end,
 		draw = function(frame, row, col, width, height, full)
 			assert(row + height == vim.o.lines - vim.o.cmdheight - 2)
+			assert(frame >= 1 and frame <= 336 and col >= 0 and col + width <= vim.o.columns)
 			assert(full == 12 and width == 24)
 			draws[height] = true
 		end,
 	}
 end
 for _, name in ipairs({ "cirno", "reimu" }) do
+	draws = {}
 	fumo.setup({ variant = "hd", behavior = "peek", character = name, size = 24 })
 	assert(vim.wait(800, function()
-		return p.visible == 12
+		return draws[12] and p.visible == 12
 	end))
 	draws = {}
 	fire("FocusGained")

@@ -20,7 +20,7 @@ for _, mode in ipairs({ "normal", "reduced", "off" }) do
 	f.setup({ motion = mode, duo = { enabled = true }, schedule = { enabled = true }, size = 28, character = "reimu" })
 	local q = p.peer
 	assert(f.status().partner == "cirno" and q.shown and p.col - q.col == 28)
-	local x = duo.place(p, p.active + 5400, 43, 20, 28, 1)
+	local x = duo.place(p, p.active + 5400, 43, 20, 1)
 	assert((x < 43) == (mode == "normal"))
 	f.build(0)
 	vim.wait(550)
@@ -44,13 +44,10 @@ f.build(0)
 assert(not p.five)
 f.stop()
 print("Duo layout, high five, schedule and cleanup passed")
-local date = os.date
+local clock = duo.clock
 local time = "17:59"
-os.date = function(format, ...)
-	if format == "%H:%M" then
-		return time
-	end
-	return date(format, ...)
+duo.clock = function()
+	return time
 end
 f.setup({ schedule = { enabled = true }, enabled = false })
 time = "18:00"
@@ -63,4 +60,4 @@ time = "06:00"
 f.start()
 assert(f.status().character == "cirno")
 f.stop()
-os.date = date
+duo.clock = clock

@@ -172,7 +172,7 @@ return function(name, sample, index)
 		end
 		if index <= 48 and y >= 99 and y < 181 then
 			local holding = index >= 25
-			local left, right = 0, 0
+			local left, right
 			if holding or kind == "clap" then
 				left, right = 1.93 * t, 1.93 * t
 				if kind == "tea" then
@@ -184,7 +184,7 @@ return function(name, sample, index)
 			elseif kind == "stretch" then
 				left, right = -1.42 * t, -1.42 * t
 			else
-				right = -1.55 * t
+				left, right = 0, -1.55 * t
 			end
 			if holding then
 				local obj = prop(kind, x, y, t)

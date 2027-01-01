@@ -7,9 +7,8 @@ vim.o.columns = 100
 api.nvim_buf_set_lines(0, 0, -1, false, vim.fn["repeat"]({ string.rep("x", 95) }, 80))
 vim.cmd.redraw()
 local tick = api.nvim_buf_get_changedtick(0)
-local ns = api.nvim_get_namespaces()
 fumo.setup()
-ns = api.nvim_get_namespaces()["fumo.overlay"]
+local ns = api.nvim_get_namespaces()["fumo.overlay"]
 local function marks()
 	return api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })
 end
@@ -50,9 +49,9 @@ vim.cmd.redraw()
 fumo.setup({ variant = "chibi", behavior = "peek", size = 24 })
 for _, name in ipairs({ "cirno", "reimu" }) do
 	vim.cmd.FumoCharacter(name)
-	local first = marks()
-	assert(#first > 0)
-	local initial = first[1][2]
+	local visible = marks()
+	assert(#visible > 0)
+	local initial = visible[1][2]
 	assert(vim.wait(800, function()
 		local m = marks()[1]
 		return m and m[2] <= initial - 2

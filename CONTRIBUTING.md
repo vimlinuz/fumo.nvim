@@ -23,6 +23,10 @@ Source SHA-256 values
 - Cirno `43cd1e273d62610d5c62b338ae72b21ec768e6d20a840f37174308e5b4d2ce26`
 - Reimu `55674e3e639f19012af61db6548576eabb8ff1069fafbbe37dd602d86809ae9b`
 
+## Lint
+
+Run `nix develop -c fumo-lint` from the repository root. Luacheck checks the plugin, asset scripts and tests against LuaJIT with the Neovim `vim` global. Statix and deadnix check the Nix files. Cppcheck checks the optional X11 helper. `nix flake check` runs the same lint and formatting checks on the Git source, so stage new files first.
+
 ## Test
 
 ```sh

@@ -11,6 +11,8 @@ local anim = require("fumo.animation")
 local render = require("fumo.render")
 local M = {}
 local plush
+local interaction = require("fumo.interaction")
+local options = {}
 local greeted, greeting = false, true
 local character, artwork = "cirno", {}
 local choices = { "cirno", "reimu" }
@@ -18,6 +20,7 @@ local sleep_ms = 30000
 local size = 28
 
 local function hide(p)
+	p.shown = false
 	if p.graphics then
 		p.graphics.clear()
 		p.pose = nil
@@ -77,6 +80,9 @@ local function update(p)
 		pose = "idle"
 	end
 	local col = limit
+	if p.source then
+		col, row, pose = interaction.place(p, limit, row, width, height, pose, sleep_ms)
+	end
 	local cursor = api.nvim_win_get_cursor(0)
 	local pos = vim.fn.screenpos(0, cursor[1], cursor[2] + 1)
 	local x, y = pos.curscol - 1, pos.row - 1
@@ -84,12 +90,12 @@ local function update(p)
 	local pad = mode == "normal" and p.source and math.min(4, math.max(0, limit - 2)) or 0
 	if
 		x >= col - 1 - pad
-		and x <= col + width
+		and x <= col + width + pad
 		and y >= row - 1 - math.min(2, math.max(0, row - 2))
 		and y <= row + height + 1
 	then
-		col = 1
-		if x <= width + 1 + pad then
+		col = x > width + 1 + pad and 1 or limit
+		if x >= col - 1 - pad and x <= col + width + pad then
 			if y <= height + 1 then
 				hide(p)
 				return
@@ -114,6 +120,7 @@ local function update(p)
 		p.gaze = index == 5 and 1 or 192 + index - (index > 5 and 1 or 0)
 	end
 	if p.graphics then
+		p.shown = true
 		if p.pose ~= pose or p.row ~= row or p.col ~= col or p.height ~= height then
 			p.graphics.draw(pose, row, col, width, height, p.sprite.height)
 		end
@@ -136,6 +143,7 @@ local function update(p)
 		end
 		p.pose = pose
 	end
+	p.shown = true
 	if vim.g.neovide and p.sprite.frames then
 		if overlay.show(p, row, col, height) then
 			if p.win and api.nvim_win_is_valid(p.win) then
@@ -168,6 +176,7 @@ local function update(p)
 	elseif p.row ~= row or p.col ~= col or p.height ~= height then
 		api.nvim_win_set_config(p.win, { relative = "editor", row = row, col = col, height = height })
 	end
+	p.shown = true
 	p.row, p.col = row, col
 	p.height = height
 end
@@ -178,6 +187,9 @@ function M.stop()
 		return
 	end
 	plush = nil
+	if p.detach then
+		p.detach()
+	end
 	if p.restoreBuild then
 		p.restoreBuild()
 	end
@@ -251,6 +263,7 @@ function M.start()
 	})
 	if p.sprite.frames then
 		require("fumo.events").attach(p)
+		interaction.attach(p, options)
 		if not greeted and greeting and mode == "normal" and #api.nvim_list_uis() > 0 then
 			greeted = true
 			anim.play(p, "wave", uv.now())
@@ -278,7 +291,9 @@ function M.start()
 			return
 		end
 		local now = uv.now()
-		local busy = (p.until_ms and now < p.until_ms)
+		local busy = p.grab
+			or p.walking
+			or (p.until_ms and now < p.until_ms)
 			or p.tiltAt
 			or (p.blinkAt and now >= p.blinkAt - 150 and now < p.blinkAt + 240)
 			or (p.peek and now - p.active < 2300)
@@ -324,6 +339,7 @@ function M.setup(opts)
 	M.stop()
 	character = name
 	renderer = opts.renderer or "auto"
+	options = { interactive = opts.interactive, walk = opts.walk, avoid_code = opts.avoid_code }
 	artwork = opts.artwork or {}
 	size = requested
 	variant = style

@@ -4,11 +4,12 @@ vim.api.nvim_buf_set_lines(0, 0, -1, false, {
 	"-- Leave this window and return to peek.",
 	"-- Wait a few seconds for a blink.",
 	"-- :FumoCharacter reimu    :FumoCharacter cirno",
-	"-- :FumoPlay dance         :qa!",
+	"-- :FumoPlay dance         :FumoPlay faceplant",
+	"-- :FumoPlay error         :qa!",
 	"",
 	"",
 })
 vim.bo.filetype = "lua"
 vim.bo.modified = false
-vim.api.nvim_win_set_cursor(0, { 7, 0 })
+vim.api.nvim_win_set_cursor(0, { 8, 0 })
 require("fumo").setup({ variant = "hd", size = 32, behavior = "peek" })

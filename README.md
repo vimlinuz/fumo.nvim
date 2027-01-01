@@ -56,7 +56,7 @@ Both sequences use only the bundled artwork. Movement snaps to the cell
 grid, travels at most four columns and shrinks when space is tight.
 
 - `"normal"` adds brief typing and save reactions and an occasional shift
-  after 12 seconds of inactivity. Dances and orbits are manual.
+  after 12 seconds of inactivity. Successful builds also trigger a dance.
 - `"reduced"` keeps frame reactions at a fixed position, disables Peek and
   substitutes a stationary wave for dance and orbit.
 - `"off"` holds the first pose and disables Peek. Cursor avoidance remains active.
@@ -65,21 +65,51 @@ grid, travels at most four columns and shrinks when space is tight.
 
 Preview an animation with `:FumoPlay` and the name in the first column.
 
-| Animation        | Trigger                                                 |
-| ---------------- | ------------------------------------------------------- |
-| `idle`           | Resting, with periodic blinks                           |
-| `left`, `right`  | Backward or forward cursor movement                     |
-| `wave`           | Manual greeting                                         |
-| `dance`, `orbit` | Manual choreography                                     |
-| `save`           | Successful buffer write                                 |
-| `error`          | Updated diagnostics with an error in the current buffer |
-| `sleep`          | Inactivity for `sleep_ms`                               |
-| `type`           | Inserting characters                                    |
-| `search`         | Opening or editing a forward or backward search         |
+| Animation       | Trigger                                         |
+| --------------- | ----------------------------------------------- |
+| `idle`          | Resting, with periodic blinks                   |
+| `left`, `right` | Backward or forward cursor movement             |
+| `wave`          | Manual greeting                                 |
+| `orbit`         | Manual choreography                             |
+| `dance`         | Successful build                                |
+| `faceplant`     | Failed build, followed by recovery              |
+| `save`          | Successful buffer write                         |
+| `error`         | New diagnostic error in the foreground buffer   |
+| `sleep`         | Inactivity for `sleep_ms`                       |
+| `type`          | Inserting characters                            |
+| `search`        | Opening or editing a forward or backward search |
 
 The sprite never takes focus. It moves away from the cursor or hides when space
 is tight. Terminal floats can obscure text in their rectangle. Neovide uses
 an overlay where possible. Small particles simplify at low resolutions.
+
+## Builds and diagnostics
+
+`:make` and `:lmake` (including their bang forms) use the shell exit code at
+`QuickFixCmdPost`. Zero triggers a dance. Other codes trigger a 1.68-second
+fall and recovery. Reduced motion substitutes a wave or the error clip.
+For a safe Unix demo in a scratch session, run `:setlocal makeprg=false`
+and `:silent make!`, then repeat with `:setlocal makeprg=true`.
+Try `:FumoPlay faceplant` and `:FumoPlay dance` without running a build.
+
+The default Unix `2>&1| tee` pipeline can mask failures. During make only,
+Fumo temporarily preserves the first exit status in Bash, Zsh and Fish,
+or redirects to the quickfix file without live output in other shells.
+Custom pipelines are left alone and must return the build's status.
+A runner that does not use make can forward its numeric exit code once
+on the main loop. For example, inside a Lua runner:
+
+```lua
+vim.system({ "make" }, vim.schedule_wrap(function(result)
+  require("fumo").build(result.code)
+end))
+```
+
+Diagnostic changes are tracked per buffer across namespaces. Only new
+errors in the foreground trigger a shake. Identity uses start position,
+message, code and source. Removing and reintroducing an error counts again.
+Cursor movement, entering Insert mode, typing and entering a buffer wake
+a sleeping character. Use `:FumoPlay sleep` for a short sleep clip.
 
 ## Custom frames
 

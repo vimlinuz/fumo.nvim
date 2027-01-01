@@ -11,6 +11,7 @@ vim.o.columns = 100
 vim.o.lines = 40
 vim.o.mouse = "a"
 vim.o.mousetime = 0
+vim.g.neovide = vim.env.FUMO_TEST_OVERLAY == "yes"
 local mapped = vim.fn.maparg("<LeftMouse>", "n")
 f.setup({ interactive = true, walk = true, size = 24 })
 local win = api.nvim_get_current_win()

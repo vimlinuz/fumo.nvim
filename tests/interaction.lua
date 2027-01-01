@@ -10,6 +10,11 @@ end
 local mouse = vim.system({ vim.v.progpath, "--clean", "--headless", "-i", "NONE", "+luafile tests/ui/mouse.lua" })
 	:wait(4000)
 assert(mouse.code == 0, mouse.stderr)
+local overlay = vim.system(
+	{ vim.v.progpath, "--clean", "--headless", "-i", "NONE", "+luafile tests/ui/mouse.lua" },
+	{ env = { FUMO_TEST_OVERLAY = "yes" } }
+):wait(4000)
+assert(overlay.code == 0, overlay.stderr)
 vim.o.lines = 40
 vim.o.columns = 110
 api.nvim_buf_set_lines(0, 0, -1, false, vim.fn["repeat"]({ string.rep("x", 100) }, 80))

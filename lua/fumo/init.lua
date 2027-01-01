@@ -164,6 +164,7 @@ local function update(p)
 	p.shown = true
 	if vim.g.neovide and p.sprite.frames then
 		if overlay.show(p, row, col, height) then
+			p.row, p.col, p.height = row, col, height
 			if p.win and api.nvim_win_is_valid(p.win) then
 				api.nvim_win_close(p.win, true)
 			end

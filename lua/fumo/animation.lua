@@ -10,12 +10,24 @@ local function idle(p, now)
 	if p.blinkAnchor ~= p.active then
 		p.blinkAnchor = p.active
 		p.blinkAt = now + delay()
+		p.rest = now
 	end
 	local elapsed = now - p.blinkAt
 	if elapsed < 0 then
-		if p.graphics and p.motion == "normal" and now - p.active >= 500 then
-			local step = p.character == "cirno" and 100 or 140
-			return 161 + math.floor((now - p.active - 500) / step) % 32
+		local age = now - p.active
+		if p.motion == "normal" then
+			if p.lookUntil and now < p.lookUntil and p.gaze then
+				return p.gaze
+			end
+			local glance = age % (p.character == "cirno" and 7800 or 10700)
+			if glance >= 6500 and glance < 7000 then
+				return p.character == "cirno" and 195 or 196
+			end
+			-- End on the neutral tile before the eyelids close.
+			if p.graphics and age >= 500 then
+				local t = (now - p.rest) / (p.blinkAt - p.rest)
+				return 161 + math.min(31, math.floor(t * 32))
+			end
 		end
 		return 1
 	end
@@ -24,11 +36,14 @@ local function idle(p, now)
 		return 11 + math.floor(elapsed / 80)
 	end
 	p.blinkAt = now + delay()
+	p.rest = now
 	return 1
 end
 -- Sheet row, milliseconds per frame. Hold the neutral pose between blinks.
 local clips = {
 	idle = { 1, 110 },
+	yank = { 13, 70 },
+	glance = { 13, 50 },
 	right = { 2, 65 },
 	left = { 3, 65 },
 	wave = { 4, 85 },
@@ -98,6 +113,12 @@ function M.frame(p, now, sleep_ms)
 			return 12
 		end
 		return 153 + math.min(7, math.floor((elapsed - 120) / 40), math.floor((1559 - elapsed) / 80))
+	end
+	if name == "yank" then
+		return 201 + math.floor(elapsed / 70) % 16
+	end
+	if name == "glance" then
+		return elapsed < 400 and 196 or 197
 	end
 	local clip = clips[name]
 	if name == "dance" or name == "orbit" then

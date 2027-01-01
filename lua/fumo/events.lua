@@ -16,6 +16,7 @@ function M.attach(p)
 			if not p.until_ms or vim.uv.now() >= p.until_ms or p.action == "left" or p.action == "right" then
 				play(next_pos[axis] > cursor[axis] and "right" or "left")
 			end
+			p.lookUntil = vim.uv.now() + 1950
 			cursor = next_pos
 		end
 	end)
@@ -41,6 +42,28 @@ function M.attach(p)
 			end
 		end)
 	end
+	on("TextYankPost", function()
+		if vim.fn.eval("v:event.operator") == "y" then
+			play("yank")
+		end
+	end)
+	local seq, lastUndo = vim.fn.changenr(), nil
+	on("BufEnter", function()
+		seq, lastUndo = vim.fn.changenr(), nil
+	end)
+	on({ "TextChanged", "TextChangedI" }, function()
+		local current = vim.fn.changenr()
+		local now = vim.uv.now()
+		if current < seq then
+			if lastUndo and now - lastUndo <= 1400 then
+				play("error")
+			end
+			lastUndo = now
+		elseif current > seq then
+			lastUndo = nil
+		end
+		seq = current
+	end)
 	on("InsertCharPre", function()
 		play("type")
 	end)

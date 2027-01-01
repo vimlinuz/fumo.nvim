@@ -27,10 +27,29 @@ return function(rgba, name)
 	end
 	local pose = dofile("scripts/layers.lua")(name, sample)
 	local strip = {}
-	for row = 0, 2 do
+	local details = dofile("lua/fumo/details.lua")
+	local swatch = {
+		page = string.char(255, 255, 255, 255),
+		edge = string.char(97, 86, 121, 255),
+		fold = string.char(212, 207, 225, 255),
+	}
+	for row = 0, 4 do
 		local layers = {}
 		for col = 1, 16 do
-			layers[col] = pose(row == 0 and col or (row - 1) * 16 + col + 8)
+			if row >= 3 then
+				local frame = 144 + 16 * row + col
+				local tile, map = details.pose(name, math.min(frame, 216))
+				local offset = ((tile - 1) % 16 + math.floor((tile - 1) / 16) * 3072) * 192
+				layers[col] = function(x, y)
+					if frame > 216 then
+						return "\0\0\0\0"
+					end
+					local u, v, color = map(x, y)
+					return swatch[color] or sample(offset, u, v)
+				end
+			else
+				layers[col] = pose(row == 0 and col or (row - 1) * 16 + col + 8)
+			end
 		end
 		for y = 0, 191 do
 			local line = {}

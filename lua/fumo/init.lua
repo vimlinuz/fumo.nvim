@@ -10,6 +10,7 @@ local anim = require("fumo.animation")
 local render = require("fumo.render")
 local M = {}
 local plush
+local greeted, greeting = false, true
 local character, artwork = "cirno", {}
 local choices = { "cirno", "reimu" }
 local sleep_ms = 30000
@@ -102,6 +103,13 @@ local function update(p)
 	end
 	if row > 1 then
 		row = math.max(2, row - dy)
+	end
+	if p.lookUntil and uv.now() < p.lookUntil then
+		local gx, gy = x - col - width / 2, y - row - height / 2
+		local ix = math.abs(gx) < width / 5 and 0 or gx < 0 and -1 or 1
+		local iy = math.abs(gy) < height / 4 and 0 or gy < 0 and -1 or 1
+		local index = iy * 3 + ix + 5
+		p.gaze = index == 5 and 1 or 192 + index - (index > 5 and 1 or 0)
 	end
 	if p.graphics then
 		if p.pose ~= pose or p.row ~= row or p.col ~= col or p.height ~= height then
@@ -228,6 +236,10 @@ function M.start()
 	})
 	if p.sprite.frames then
 		require("fumo.events").attach(p)
+		if not greeted and greeting and mode == "normal" and #api.nvim_list_uis() > 0 then
+			greeted = true
+			anim.play(p, "wave", uv.now())
+		end
 		p.restoreBuild = require("fumo.build")(p.group, M.build)
 	end
 	api.nvim_create_autocmd("ColorScheme", {
@@ -285,11 +297,14 @@ function M.setup(opts)
 	artwork = opts.artwork or {}
 	size = requested
 	variant = style
+	greeting = opts.greeting ~= false
 	mode = opts.motion or "normal"
 	peek = opts.behavior == "peek"
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
 	local actions = {
+		"yank",
+		"glance",
 		"tilt",
 		"faceplant",
 		"dance",

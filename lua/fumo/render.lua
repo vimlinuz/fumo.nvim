@@ -9,7 +9,11 @@ function M.draw(buf, sprite, frame)
 	local pixels
 	if frame > 144 then
 		sprite.tilts = sprite.tilts or {}
-		pixels = sprite.tilts[frame] or require("fumo.tilt").pixels(sprite, frame - 144, sprite.character)
+		pixels = sprite.tilts[frame]
+			or (
+				frame >= 193 and require("fumo.details").pixels(sprite, frame)
+				or require("fumo.tilt").pixels(sprite, frame - 144, sprite.character)
+			)
 		sprite.tilts[frame] = pixels
 	else
 		pixels = sprite.frames[frame]

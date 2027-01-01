@@ -62,3 +62,5 @@ assert(dead)
 vim.fn.executable = executable
 vim.system = system
 print("Pet and playback checks passed")
+local pets = system({ vim.v.progpath, "--clean", "--headless", "-i", "NONE", "+luafile tests/ui/pets.lua" }):wait(4000)
+assert(pets.code == 0, pets.stderr)

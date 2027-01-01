@@ -24,12 +24,21 @@ function M.attach(p, opts)
 		return
 	end
 	local press, drag, release = vim.keycode("<LeftMouse>"), vim.keycode("<LeftDrag>"), vim.keycode("<LeftRelease>")
+	local multi = {}
+	if p.blush.enabled then
+		for count = 2, 4 do
+			for _, button in ipairs({ "LeftMouse", "LeftRelease", "LeftDrag" }) do
+				multi[vim.keycode("<" .. count .. "-" .. button .. ">")] = vim.keycode("<" .. button .. ">")
+			end
+		end
+	end
 	-- on_key sees the result of mappings. Never install or replace a mapping.
 	vim.on_key(function(key, typed)
-		if key ~= press and key ~= drag and key ~= release then
+		if typed ~= key then
 			return
 		end
-		if typed ~= key or vim.fn.mode() ~= "n" then
+		key = multi[key] or key
+		if (key ~= press and key ~= drag and key ~= release) or vim.fn.mode() ~= "n" then
 			return
 		end
 		local mouse = vim.fn.getmousepos()

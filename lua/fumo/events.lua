@@ -19,6 +19,15 @@ function M.attach(p)
 			cursor = next_pos
 		end
 	end)
+	on({ "InsertLeave", "FocusLost", "CmdlineEnter", "CursorMoved", "InsertEnter", "BufEnter" }, function()
+		p.tiltAt = nil
+	end)
+	on("CursorMovedI", function()
+		-- Ignore the cursor advance caused by insertion itself.
+		if not p.typed or vim.uv.now() - p.typed > 120 then
+			p.tiltAt = nil
+		end
+	end)
 	on("InsertCharPre", function()
 		play("type")
 	end)

@@ -21,23 +21,20 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 	local rgba = run({ "magick", path, "-depth", "8", "rgba:-" })
 	assert(#rgba == 3072 * 1728 * 4)
 	local strip = dofile("scripts/tilt.lua")(rgba, name)
-	run(
-		{
-			"magick",
-			path,
-			"-size",
-			"3072x192",
-			"-depth",
-			"8",
-			"rgba:-",
-			"-append",
-			"-strip",
-			"-define",
-			"png:exclude-chunks=date,time",
-			"png32:lua/fumo/assets/" .. name .. "-hd.png",
-		},
-		strip
-	)
+	run({
+		"magick",
+		path,
+		"-size",
+		"3072x192",
+		"-depth",
+		"8",
+		"rgba:-",
+		"-append",
+		"-strip",
+		"-define",
+		"png:exclude-chunks=date,time",
+		"png32:lua/fumo/assets/" .. name .. "-hd.png",
+	}, strip)
 	local palette = {}
 	local header = { common .. " " .. colors[name] }
 	for hex in header[1]:gmatch("%x+") do

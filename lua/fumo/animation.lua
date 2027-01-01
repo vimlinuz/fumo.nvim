@@ -35,6 +35,7 @@ local clips = {
 	search = { 9, 90 },
 }
 function M.play(p, name, now)
+	p.tiltAt = nil
 	if name == "dance" or name == "orbit" then
 		p.active, p.since, p.action, p.until_ms =
 			now, now, name, now + (name == "orbit" and motion.orbit or motion.duration)
@@ -51,13 +52,25 @@ function M.play(p, name, now)
 		p.since = now
 	end
 	p.until_ms = now + clip[2] * 16
+	if name == "type" and p.motion == "normal" then
+		p.tiltAt = now + 820
+	end
 end
 function M.frame(p, now, sleep_ms)
 	local name, elapsed = "idle", now - p.active
 	if p.action and now < p.until_ms then
 		name, elapsed = p.action, now - p.since
 	elseif elapsed >= sleep_ms then
+		p.tiltAt = nil
 		name, elapsed = "sleep", elapsed - sleep_ms
+	elseif p.tiltAt and now >= p.tiltAt then
+		local t = now - p.tiltAt
+		if t < 880 then
+			-- Eight steps each way with a short hold at the apex.
+			return 145 + math.min(7, math.floor(math.min(t, 879 - t) / 40))
+		end
+		p.tiltAt = nil
+		return idle(p, now)
 	else
 		return idle(p, now)
 	end

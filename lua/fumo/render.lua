@@ -6,7 +6,14 @@ local M = {}
 function M.draw(buf, sprite, frame)
 	local groups = sprite.groups or {}
 	sprite.groups = groups
-	local pixels = sprite.frames[frame]
+	local pixels
+	if frame > 144 then
+		sprite.tilts = sprite.tilts or {}
+		pixels = sprite.tilts[frame] or require("fumo.tilt").pixels(sprite, frame - 144, sprite.character)
+		sprite.tilts[frame] = pixels
+	else
+		pixels = sprite.frames[frame]
+	end
 	local previous = sprite.previous
 	if not previous or sprite.buffer ~= buf or sprite.cacheGroups ~= groups then
 		previous = {}

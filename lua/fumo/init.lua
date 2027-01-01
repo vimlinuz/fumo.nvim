@@ -119,6 +119,7 @@ local function update(p)
 	end
 	if pose ~= p.pose then
 		if p.sprite.frames then
+			p.sprite.character = p.character
 			render.draw(p.buf, p.sprite, pose)
 		else
 			art.draw(p.buf, pose, p.sprite)

@@ -17,80 +17,173 @@ Watch Cirno and Reimu tilt their heads when typing pauses, wave when clicked, an
 - [Kitty HD (MP4)](docs/demos/kitty.mp4) renders the full 192 × 192 sprites with Kitty graphics.
 - [Neovide fallback (MP4)](docs/demos/neovide.mp4) draws the same reactions with colored Unicode half-blocks.
 
-## Try it
+## Quick start
 
-From the checkout, launch an isolated six-second sleep demo.
+[Configuration](#configuration) · [Commands and Lua API](#commands-and-lua-api) · [Reactions](#reactions) · [Builds](#builds-and-diagnostics) · [Custom artwork](#custom-artwork) · [Troubleshooting](#troubleshooting)
+
+Install `vimlinuz/fumo.nvim` with your plugin manager. Once it is on
+Neovim's runtime path, put this in `init.lua` to start with Cirno.
+
+```lua
+require("fumo").setup()
+```
+
+Alternatively, use this lazy.nvim spec in a plugin file. The spec names
+the Lua module explicitly and lets lazy.nvim call setup.
+
+```lua
+return { "vimlinuz/fumo.nvim", main = "fumo", opts = {} }
+```
+
+Try `:FumoPlay tilt`, `:FumoCharacter reimu` and `:FumoPlay dance`.
+Use `:FumoToggle` to hide or show the companion.
+
+### Interactive example
+
+Replace the minimal call with this example, or copy its table into `opts`.
+Type a few letters, pause in Insert mode, then press Escape and click
+the face to pet it. Drag to move it. Mouse input requires Neovim 0.11+
+and `'mouse'` enabled for Normal mode.
+
+```lua
+require("fumo").setup({
+  character = "reimu",
+  variant = "hd",
+  size = 36,
+  behavior = "peek",
+  interactive = true,
+  avoid_code = true,
+  sleep_ms = 60000,
+})
+```
+
+From a checkout with Nix, try a clean session that sleeps after six
+seconds of inactivity. The second command needs Kitty installed and
+opens an interactive preview with walking enabled.
 
 ```sh
 nix develop -c nvim --clean -i NONE --cmd 'set rtp^=.' \
   +'lua require("fumo").setup({sleep_ms=6000})'
+nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/layers-preview.lua'
 ```
 
-For an installed Neovide, replace `nvim` with `neovide --`. Run
-`:FumoPlay wave`, then `:FumoCharacter reimu` and `:FumoPlay save`.
-Switch back with `:FumoCharacter cirno`. Use `:FumoToggle` to hide or show.
+## Configuration
 
-## Install
+All fields are optional. Each `setup(opts)` replaces the previous configuration,
+including custom registrations. Character switches retain the current settings.
 
-Add `vimlinuz/fumo.nvim` to your plugin manager and call
-`require("fumo").setup()`. For example, with lazy.nvim the defaults are
+| Option        | Type              | Default                     | Values and behavior                                                                                                          |
+| ------------- | ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `character`   | string            | `"cirno"`                   | `"cirno"`, `"reimu"` or a key from `artwork`.                                                                                |
+| `enabled`     | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected. |
+| `variant`     | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                      |
+| `size`        | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.            |
+| `renderer`    | string            | `"auto"`                    | `"auto"`, `"blocks"` or `"kitty"`. See [Rendering](#rendering).                                                              |
+| `motion`      | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                   |
+| `behavior`    | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                    |
+| `sleep_ms`    | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                   |
+| `greeting`    | boolean           | `true`                      | Wave once per module lifetime on the first eligible start with an attached UI and normal motion.                             |
+| `interactive` | boolean           | `false`                     | Enable Normal-mode left click and drag on the central hitbox.                                                                |
+| `walk`        | boolean           | `false`                     | Walk along the bottom edge between reactions with normal motion and enough space.                                            |
+| `avoid_code`  | boolean           | `false`                     | Prefer a less occupied corner when text overlaps the sprite.                                                                 |
+| `artwork`     | table             | `{}`                        | Map names to [custom artwork](#custom-artwork), optionally replacing bundled characters.                                     |
+| `animations`  | table             | `{}`                        | Map new action names to [frame sequences](#custom-animations) for bundled characters.                                        |
 
-```lua
-{
-  "vimlinuz/fumo.nvim",
-  opts = {
-    character = "cirno",
-    variant = "classic",
-    size = 28, -- width in columns, e.g. 24 for a 24 × 12 sprite
-    enabled = true,
-    sleep_ms = 30000,
-  },
-}
-```
+### Size and position
 
-Set `enabled = false` to start hidden. Selecting a character shows it.
-The Lua module exposes `select(name)`, `start()`, `stop()` and `toggle()`.
+Bundled sprites start at the bottom right of the editor. Height is half
+the width rounded up. A width of 24 uses 12 rows. The sprite shrinks on
+resize, hides if fewer than 12 columns fit and grows back when space returns.
+There is no fixed corner, row, column or `position` setting.
 
-## Motion
+- With `interactive = true`, an unmapped left click on the central area
+  plays a wave. Dragging pins the sprite for this session until a restart
+  or character switch. The plugin observes input after mappings and leaves
+  scrolling and selection outside the hitbox alone.
+- A pin overrides walking and code avoidance. Otherwise walking starts
+  after about 9.5 seconds free of reactions, pauses for sleep and reactions,
+  and waits between crossings. Code avoidance can redirect it to a corner.
+  The estimates span visible splits and can miss folds, wrapped lines or virtual text.
+- Cursor avoidance takes priority over all three. The sprite can move or
+  hide temporarily, even when pinned. It never takes focus.
 
-```lua
-require("fumo").setup({ character = "cirno", variant = "hd", size = 36, motion = "normal" })
-```
+### Rendering
 
-Run `:FumoPlay dance` for a single 2.88-second routine. Cirno hops twice,
-lands for 400 ms and hops back. Reimu leans slowly, rebounds, dips and
-springs up with sparkles. Switch with `:FumoCharacter reimu`. Try
-`:FumoPlay orbit` for a 3.1-second front-facing loop in opposite directions.
-Both sequences use only the bundled artwork. Movement snaps to the cell
-grid, travels at most four columns and shrinks when space is tight.
+`"auto"` tries Kitty graphics only for `variant = "hd"`. `"kitty"` requests
+the same graphics with any variant and retains that variant's size default.
+Both fall back to the chosen text style if detection fails. `"blocks"`
+always uses text, including the Neovide overlay where possible.
 
-- `"normal"` adds brief typing and save reactions and an occasional shift
-  after 12 seconds of inactivity. Successful builds also trigger a dance.
-- `"reduced"` keeps frame reactions at a fixed position, disables Peek and
-  substitutes a stationary wave for dance and orbit.
-- `"off"` holds the first pose and disables Peek. Cursor avoidance remains active.
+- **Kitty HD** uses 192 × 192 RGBA tiles scaled to the cell rectangle.
+  Use Neovim 0.12+ with `nvim_ui_send`, a single direct local
+  `xterm-kitty` TUI and readable plugin files. Detection checks Kitty window
+  and process IDs and searches up to six parent processes. SSH, tmux,
+  screen and Neovide use text. Kitty loads the PNG on first draw and
+  updates the crop for each frame. The head pivots independently of the
+  feet, with breathing and delayed hair and ribbon movement.
+- **Text** uses colored half-blocks. Classic selects a 28-pixel source for
+  requested widths up to 28 and a 38-pixel source above that. Chibi emphasizes
+  eyes and compresses the silhouette. HD uses a 64 × 64 indexed source.
+  Try `size = 64` for one HD source pixel per half-cell. Enlarging further
+  magnifies those pixels. Fine gaze and particle details can disappear.
+- **Neovide** uses virtual text and virtual lines when the sprite fits a
+  single unambiguous viewport. Gaps leave code visible. Virtual lines can
+  affect scrolling near the end of a file. Duplicate buffer views, wrapping
+  or folds can cause a fallback to the nonfocusable float used in terminals.
+  A float can obscure its whole rectangle. Colors refresh on `ColorScheme`.
+
+### Motion
+
+- `"normal"` enables movement and gestures. Idle shifts occur every 12 seconds
+  before sleep. Cirno hops during the 2.88-second dance and Reimu sways and
+  rebounds. Orbit traces a 3.1-second loop while the character faces forward.
+- `"reduced"` retains blinks and frame reactions without action-driven travel.
+  Dance and orbit become waves and faceplant becomes the error clip. It
+  skips greeting, automatic gaze, breathing, tilt, walking and Peek.
+- `"off"` holds the resting pose even during manual playback. Cursor and
+  code avoidance and manual repositioning still apply.
+
+With `behavior = "peek"` and normal motion, activity reveals the sprite
+over 400 ms. After 1.8 seconds at rest and once active clips finish,
+it retreats to roughly 73% height. `FocusGained` and `VimResume` wake and
+reveal it, with duplicate returns within 650 ms ignored. A fully visible
+sprite dips first. Try `:doautocmd FocusGained` to simulate a return.
+
+## Commands and Lua API
+
+Call `local f = require("fumo")` and `f.setup()` before using the commands.
+Use Tab completion for character and action names. Names are case-sensitive.
+
+| Command                          | Lua                     | Effect                                                                                                       |
+| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| —                                | `f.setup(opts)`         | Apply the optional configuration table and register commands.                                                |
+| `:FumoToggle`                    | `f.toggle()`            | Stop or restart the selected character.                                                                      |
+| —                                | `f.start()`, `f.stop()` | Start if stopped or release the timer, event handlers and display.                                           |
+| `:FumoCharacter reimu`           | `f.select("reimu")`     | Restart with a registered character, even if hidden.                                                         |
+| `:FumoPlay wave`                 | `f.play("wave")`        | Request a built-in or registered clip. Has no effect while stopped or using custom artwork.                  |
+| —                                | `f.build(code)`         | Report a numeric build exit code for an active bundled character.                                            |
+| `:lua =require("fumo").status()` | `f.status()`            | Return a table with `character` (string) and `renderer` (`"kitty"`, `"overlay"`, `"blocks"` or `"stopped"`). |
+| `:checkhealth fumo`              | —                       | Check renderer detection, glyph widths and bundled assets.                                                   |
 
 ## Reactions
 
-Preview an animation with `:FumoPlay` and the name in the first column.
+Use any name below with `:FumoPlay` on a bundled character. Editor events
+can interrupt playback. A manual clip does not perform its associated edit.
 
-| Animation       | Trigger                                         |
-| --------------- | ----------------------------------------------- |
-| `idle`          | Resting, with periodic blinks                   |
-| `left`, `right` | Backward or forward cursor movement             |
-| `wave`          | Manual greeting                                 |
-| `orbit`         | Manual choreography                             |
-| `dance`         | Successful build                                |
-| `faceplant`     | Failed build, followed by recovery              |
-| `save`          | Successful buffer write                         |
-| `error`         | New diagnostic error in the foreground buffer   |
-| `sleep`         | Inactivity for `sleep_ms`                       |
-| `type`          | Inserting characters                            |
-| `search`        | Opening or editing a forward or backward search |
-
-The sprite never takes focus. It moves away from the cursor or hides when space
-is tight. Terminal floats can obscure text in their rectangle. Neovide uses
-an overlay where possible. Small particles simplify at low resolutions.
+| Name                 | Automatic trigger or manual effect                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idle`               | At rest, blink every 2.4–4.8 seconds until sleep. Manual playback runs the idle row.                                                                                 |
+| `left`, `right`      | Backward or forward `CursorMoved` events when another reaction is not busy.                                                                                          |
+| `glance`             | Manual sideways look. During normal motion the eyes also track cursor movement briefly and glance occasionally at rest.                                              |
+| `type`, `tilt`       | `InsertCharPre` triggers typing. Pause in Insert mode for 820 ms to tilt once. Typing resets the delay. Leaving Insert mode, losing focus or moving away cancels it. |
+| `wave`               | Startup greeting or click to pet, when enabled.                                                                                                                      |
+| `yank`               | `TextYankPost` with operator `y` shows blank paper. Register contents are never read.                                                                                |
+| `save`               | `BufWritePost` celebrates a write.                                                                                                                                   |
+| `error`              | New foreground diagnostic error or two observed decreases in the change number within 1.4 seconds. A counted undo may produce only one event.                        |
+| `search`             | Opening or changing a `/` or `?` search command line.                                                                                                                |
+| `sleep`              | Inactivity for `sleep_ms`. Manual playback is a short clip.                                                                                                          |
+| `dance`, `faceplant` | Successful or failed build respectively.                                                                                                                             |
+| `orbit`              | Manual only. The characters travel in opposite directions.                                                                                                           |
 
 ## Builds and diagnostics
 
@@ -106,7 +199,7 @@ Fumo temporarily preserves the first exit status in Bash, Zsh and Fish,
 or redirects to the quickfix file without live output in other shells.
 Custom pipelines are left alone and must return the build's status.
 A runner that does not use make can forward its numeric exit code once
-on the main loop. For example, inside a Lua runner:
+on the main loop. This example runs make asynchronously after setup.
 
 ```lua
 vim.system({ "make" }, vim.schedule_wrap(function(result)
@@ -120,179 +213,78 @@ message, code and source. Removing and reintroducing an error counts again.
 Cursor movement, entering Insert mode, typing and entering a buffer wake
 a sleeping character. Use `:FumoPlay sleep` for a short sleep clip.
 
-## Independent motion preview
+## Custom artwork
 
-From this checkout with Kitty installed, launch a clean Neovim session.
+Use `artwork[name]` to register a character or override `cirno` or `reimu`.
+Names for artwork and animations must contain one or more letters, digits,
+underscores or hyphens. Each artwork entry is a table with these fields.
 
-```sh
-nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/layers-preview.lua'
-```
-
-Watch the collar during `:FumoPlay tilt`. The head pivots at the neck and
-the feet stay planted. Kitty plays 192 × 192 tiles precomposed from separate
-head and torso masks. In the breathing loop Cirno makes two small head
-movements per breath and Reimu makes one slower sway. Hair and ribbons trail
-the head, then settle after a tilt. The supplied sheets only show the front,
-so `:FumoPlay orbit` moves around a circle while facing forward.
-
-In the preview, click the face to pet, drag it to pin a position, or switch
-with `:FumoCharacter reimu` to clear the pin. Try `yy`, two quick undos,
-`:FumoPlay glance`, and `:checkhealth fumo`. Exit with `:qa!`.
+| Field                    | Type     | Default and format                                                                            |
+| ------------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `palette`                | table    | Required. Map each used letter or digit to a `"#RRGGBB"` hex string. A dot is an empty pixel. |
+| `idle`                   | string[] | Required. Exactly 22 rows of 19 ASCII pixels each.                                            |
+| `blink`, `type`, `sleep` | string[] | Each defaults to `idle` and uses the same dimensions and palette.                             |
 
 ```lua
-require("fumo").setup({
-  variant = "hd",
-  renderer = "auto",
-  greeting = true,
-  interactive = true,
-  walk = true,
-  avoid_code = true,
-})
-```
-
-- `renderer = "auto"` selects local Kitty graphics for HD. `"blocks"`
-  forces the text renderer. `"kitty"` requests graphics even with another
-  variant, subject to the same safety checks. Unsupported clients fall back
-  to the selected text style. Inspect `require("fumo").status()` for the
-  active character and renderer. Neovide 0.17.7 exposes a grid UI without
-  a native image endpoint. It uses the overlay or float, with simpler tilts
-  and blinks. Fine gaze shifts can disappear at small sizes. Partial blocks
-  pick up the Normal background again when colors change.
-- The first visible bundled character waves once per module lifetime.
-  Disable with `greeting = false`. After a cursor move the eyes briefly
-  look toward the cursor in one of eight directions. Idle glances are
-  more frequent for Cirno. Reduced motion skips these automatic gestures,
-  breathing, tilts and walking. Motion off freezes the sprite.
-- Two observed decreases in the buffer change number within 1.4 seconds
-  trigger confusion. A single counted undo may produce only one event.
-  `TextYankPost` checks only the operator. The paper in `:FumoPlay yank`
-  is a fixed blank illustration. The plugin never requests register contents.
-- `interactive`, `walk` and `avoid_code` default to false. Mouse controls
-  need Neovim 0.11+ with mouse input enabled. They handle plain normal-mode
-  left presses in the central hitbox after mappings, leaving wheel events,
-  selection and existing mappings alone. Dragging takes priority over
-  walking and code avoidance. Toggling resets the pin.
-- Walking starts after 9.5 seconds between reactions and follows the bottom
-  edge until interrupted. Code avoidance compares estimated visible line
-  extents across splits and picks a less occupied corner. It can still
-  overlap wrapped lines, folds, virtual text or dense code. Cursor avoidance
-  takes priority, even after a drag.
-
-## Extend the companion
-
-Register a named 19 × 22 pixel character with an optional alternate pose.
-
-```lua
-local dots = string.rep(".", 19)
-local rows = vim.fn["repeat"]({ dots }, 22)
+local rows = vim.fn["repeat"]({ string.rep(".", 19) }, 22)
 for i = 7, 16 do rows[i] = ".....aaaaaaaaa....." end
 local blink = vim.deepcopy(rows)
 blink[11] = ".....a..aaa..a....."
 require("fumo").setup({
-  artwork = { tile = { palette = { a = "#78dfc2" }, idle = rows, blink = blink } },
   character = "tile",
-  animations = { hello = { frames = { 49, 51, 53, 51, 49 }, ms = 120 } },
-})
-require("fumo").select("cirno")
-require("fumo").play("hello")
-```
-
-Custom characters use the small text format described below. Custom named
-sequences play on either bundled character with `:FumoPlay hello` or the
-Lua API. Pick a unique identifier and one or more original sheet indices
-from 1 to 144 in row-major order. Each frame lasts 40–10000 ms. New editor
-reactions may interrupt a clip.
-
-## Custom frames
-
-Optional `artwork.cirno` and `artwork.reimu` overrides still accept the
-smaller 19 × 22 pixel format. Each override needs a `palette` and an `idle`
-frame. Optional `blink`, `type` and `sleep` frames fall back to idle.
-Use 22 strings of 19 ASCII characters per frame. Dots mark empty pixels.
-Map letters or digits to colors such as `{ a = "#78dfc2" }`.
-See [the test patterns](tests/pattern.lua) for an example.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and asset compilation.
-
-## Combine style and behavior
-
-```lua
-require("fumo").setup({
-  character = "reimu",
-  variant = "chibi",
-  behavior = "peek",
-  size = 24,
+  artwork = {
+    tile = { palette = { a = "#78dfc2" }, idle = rows, blink = blink },
+  },
 })
 ```
 
-Choose `classic`, `chibi` or `hd`. Omit `size` to use the style default of
-28, 24 or 48 columns respectively. Use `size = 38` with `classic` to match
-the original release. Character switching keeps these choices.
+Custom art uses a fixed 19 × 11 cell text float with cursor avoidance.
+It ignores variant, size, renderer, Peek, greeting, walking, code avoidance
+and mouse controls. Its blink lasts 200 ms starting 2.4 seconds into each
+eight-second inactivity cycle. Typing shows `type` for about 200 ms.
+Sleep uses `sleep_ms`. Motion off freezes the idle frame. Bundled event
+clips, build reactions and named animations do not run on custom art.
+Do not add `width`, `height` or `frames` to the sprite. An invalid sprite
+can leave the selected character stopped with a warning.
 
-## Size
+See [sample frames](tests/pattern.lua) and [asset compilation and tests](CONTRIBUTING.md).
 
-Use `require("fumo").setup({ size = 24 })` to request a 24-column sprite.
-Widths from 12 through 96 are accepted. Height rounds up to half the width.
-The sprite shrinks to fit and hides below 12 columns, restoring the requested
-size when space returns. The aliases `"compact"` and `"full"` request 28 and
-38 columns. Custom artwork retains its original dimensions.
+## Custom animations
 
-## HD
+Each `animations[name]` is a table. Built-in action names are reserved.
+Both fields are required. These sequences use the bundled artwork only.
 
-```lua
-require("fumo").setup({ variant = "hd", size = 48 })
-```
-
-From the checkout, launch a clean Kitty preview with all three reactions enabled.
-
-```sh
-nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/preview.lua'
-```
-
-Type a few letters and pause in Insert mode. After 820 ms the head tilts once and settles back. Typing again restarts the delay. Leaving Insert mode cancels the tilt. Try `:FumoPlay type` for the same sequence or `:FumoCharacter reimu` to switch. Both bundled characters blink after 2.4–4.8 seconds at rest and repeat until sleep. Reduced motion keeps blinking but skips tilts and Peek.
-
-HD defaults to 48 columns. Local Kitty with Neovim 0.12+ can display the
-original 192 × 192 RGBA tiles. The plugin checks for one attached Kitty TUI
-and a matching local Kitty ancestor before sending any graphics commands.
-It loads a metadata-stripped PNG once per selection and updates the same
-[Kitty placement](https://sw.kovidgoyal.net/kitty/graphics-protocol/)
-with each source crop. The image scales to the requested cell rectangle.
-Use a direct local session with access to the plugin files.
-
-Neovide, SSH, tmux, screen and unrecognized clients use a 64 × 64 indexed
-half-block source. Try `size = 64` for one source pixel per half-cell.
-Larger sizes magnify the available detail. Custom art keeps its existing
-renderer. Switching clients while attached or clearing Kitty's graphics
-cache may require toggling off and on again.
-
-## Chibi
+| Field    | Type      | Format                                                                                                                 |
+| -------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `frames` | integer[] | Nonempty list of original sheet indices, 1–144 inclusive, counted left to right across each of nine rows of 16 frames. |
+| `ms`     | number    | 40–10000 milliseconds per frame, inclusive.                                                                            |
 
 ```lua
-require("fumo").setup({ variant = "chibi", size = 24 })
+local f = require("fumo")
+f.setup({
+  animations = {
+    hello = { frames = { 49, 51, 53, 51, 49 }, ms = 120 },
+  },
+})
+f.play("hello")
 ```
 
-Chibi defaults to 24 × 12 cells. It keeps the central pixels of the compact
-face, brightens eye highlights and compresses the borders and feet.
+Run `:FumoPlay hello` to replay it. To combine examples, put both
+`artwork` and `animations` in one setup call and select a bundled character
+before playing the sequence.
 
-## Peek
+## Troubleshooting
 
-```lua
-require("fumo").setup({ behavior = "peek", size = 24 })
-```
-
-With normal motion, returning to Neovim wakes the plush and reveals it again. `FocusGained` and `VimResume` within 650 ms count as one return. Try `:doautocmd FocusGained` if your terminal does not report focus.
-
-The face stays above the status line. The sprite rises over 400 ms after
-activity and retreats after 1.8 seconds of rest. Peek uses the normal
-28-column default with the classic variant. Omit `behavior` for a stationary
-sprite. Peek works with all three bundled styles and clips the lower body
-without stretching the image.
-
-## Neovide overlay
-
-In a single unobstructed Neovide viewport the bundled sprites use temporary
-virtual text over occupied cells and virtual lines below the end of the file.
-This avoids a separate shadowed grid and keeps code visible in gaps. Toggling
-off clears the decorations. Virtual lines can affect scrolling near the end of
-the file. Ambiguous layouts such as wraps, folds and duplicate views, custom
-sprites and terminal Neovim retain the floating window fallback.
+- **Unknown command** — Load the plugin and call `setup()` first.
+  With lazy loading, make sure the plugin loads before the command runs.
+- **Missing sprite** — Check `:lua =require("fumo").status()`. If stopped,
+  try `:FumoCharacter cirno` with the default artwork. Otherwise move the
+  cursor away, enlarge the grid and run `:checkhealth fumo`. The plugin
+  hides if `▀` and `▄` together occupy anything other than two cells.
+- **Unexpected blocks** — Use `variant = "hd"` in a direct local Kitty session
+  and check [renderer requirements](#rendering). The health check reports
+  capability separately from the active renderer. After changing clients or
+  clearing Kitty graphics, toggle off and back on to repeat detection.
+- **No reaction** — Check motion, custom overrides and the relevant option.
+  For clicks, check `:set mouse?` and `:verbose nmap <LeftMouse>`. For
+  missing build failures, check `:set shellpipe?` and the runner's exit status.

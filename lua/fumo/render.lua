@@ -4,6 +4,9 @@ local M = {}
 -- Cache color pairs per selection. Reuse the same extmark IDs across frames
 -- so a redraw never sees an empty buffer between poses.
 function M.draw(buf, sprite, frame)
+	if not sprite.groups then
+		sprite.background = api.nvim_get_hl(0, { name = "Normal", link = false }).bg
+	end
 	local groups = sprite.groups or {}
 	sprite.groups = groups
 	local pixels
@@ -31,7 +34,7 @@ function M.draw(buf, sprite, frame)
 		if not groups[key] then
 			local fg, bg = sprite.palette[a], sprite.palette[b]
 			local name = string.format("FumoPair%s_%s", fg and fg:sub(2) or "X", bg and bg:sub(2) or "X")
-			api.nvim_set_hl(0, name, { fg = fg or bg, bg = fg and bg or nil })
+			api.nvim_set_hl(0, name, { fg = fg or bg, bg = fg and bg or sprite.background })
 			groups[key] = name
 		end
 		return groups[key]

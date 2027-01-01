@@ -28,6 +28,7 @@ function M.scale(source, width)
 			indices[#indices + 1] = sy * source.width + math.floor((x + 0.5) * source.width / width) + 1
 		end
 	end
+	local slots, nextSlot = {}, 1
 	local frames = setmetatable({}, {
 		__index = function(cache, i)
 			local input = source.frames[i]
@@ -35,6 +36,11 @@ function M.scale(source, width)
 			for j, k in ipairs(indices) do
 				out[j] = input:sub(k, k)
 			end
+			if slots[nextSlot] then
+				cache[slots[nextSlot]] = nil
+			end
+			slots[nextSlot] = i
+			nextSlot = nextSlot % 24 + 1
 			cache[i] = table.concat(out)
 			return cache[i]
 		end,

@@ -1,4 +1,5 @@
 local motion = require("fumo.motion")
+local renderer = "auto"
 local mode = "normal"
 local variant = "classic"
 local peek = false
@@ -39,7 +40,8 @@ local function update(p)
 			return
 		end
 		if p.sprite.width ~= fitted then
-			p.sprite = sizing.scale(p.source, fitted)
+			p.sprite = p.graphics and { width = fitted, height = math.ceil(fitted / 2), frames = {} }
+				or sizing.scale(p.source, fitted)
 			p.sprite.groups = nil
 			p.pose = nil
 			hide(p)
@@ -194,12 +196,25 @@ function M.build(code)
 	end
 end
 
+function M.status()
+	return {
+		character = character,
+		renderer = not plush and "stopped" or plush.graphics and "kitty" or plush.overlay and "overlay" or "blocks",
+	}
+end
 function M.start()
 	if plush then
 		return
 	end
 	local sprite = artwork[character]
-	if not sprite then
+	local graphics = not sprite
+			and renderer ~= "blocks"
+			and (variant == "hd" or renderer == "kitty")
+			and require("fumo.kitty").open(character)
+		or nil
+	if graphics then
+		sprite = { frames = {} }
+	elseif not sprite then
 		if variant == "chibi" then
 			sprite = require("fumo.chibi").load(character)
 		else
@@ -216,7 +231,7 @@ function M.start()
 		motion = mode,
 		peek = peek,
 		source = sprite.frames and sprite or nil,
-		graphics = variant == "hd" and sprite.frames and require("fumo.kitty").open(character) or nil,
+		graphics = graphics,
 		buf = api.nvim_create_buf(false, true),
 		active = uv.now(),
 		timer = uv.new_timer(),
@@ -252,14 +267,24 @@ function M.start()
 	})
 	api.nvim_create_autocmd("VimLeavePre", { group = p.group, callback = M.stop })
 	update(p)
-	-- Poll screen geometry too, including changes caused by splits and scrolling.
-	p.timer:start(
-		40,
-		40,
-		vim.schedule_wrap(function()
-			update(p)
-		end)
-	)
+	-- A single outstanding tick avoids piling up callbacks during a build.
+	local tick
+	tick = vim.schedule_wrap(function()
+		if plush ~= p then
+			return
+		end
+		update(p)
+		if plush ~= p then
+			return
+		end
+		local now = uv.now()
+		local busy = (p.until_ms and now < p.until_ms)
+			or p.tiltAt
+			or (p.blinkAt and now >= p.blinkAt - 150 and now < p.blinkAt + 240)
+			or (p.peek and now - p.active < 2300)
+		p.timer:start(busy and 40 or p.graphics and 80 or 120, 0, tick)
+	end)
+	p.timer:start(40, 0, tick)
 end
 function M.toggle()
 	if plush then
@@ -276,6 +301,10 @@ function M.select(name)
 end
 function M.setup(opts)
 	opts = opts or {}
+	assert(
+		opts.renderer == nil or vim.tbl_contains({ "auto", "blocks", "kitty" }, opts.renderer),
+		"Expected auto, blocks or kitty"
+	)
 	local name = opts.character or "cirno"
 	assert(
 		opts.motion == nil or vim.tbl_contains({ "normal", "reduced", "off" }, opts.motion),
@@ -294,6 +323,7 @@ function M.setup(opts)
 	assert(opts.artwork == nil or type(opts.artwork) == "table", "Expected artwork table")
 	M.stop()
 	character = name
+	renderer = opts.renderer or "auto"
 	artwork = opts.artwork or {}
 	size = requested
 	variant = style

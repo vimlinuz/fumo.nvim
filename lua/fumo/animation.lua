@@ -55,6 +55,7 @@ local clips = {
 }
 function M.play(p, name, now)
 	p.tiltAt = nil
+	p.clip = nil
 	if name == "tilt" then
 		p.active, p.since, p.action, p.until_ms, p.tiltAt = now, now, nil, nil, now
 		if p.motion ~= "normal" then
@@ -90,6 +91,9 @@ function M.frame(p, now, sleep_ms)
 	local name, elapsed = "idle", now - p.active
 	if p.action and now < p.until_ms then
 		name, elapsed = p.action, now - p.since
+		if p.clip then
+			return p.clip.frames[1 + math.floor(elapsed / p.clip.ms)]
+		end
 	elseif elapsed >= sleep_ms then
 		p.tiltAt = nil
 		name, elapsed = "sleep", elapsed - sleep_ms

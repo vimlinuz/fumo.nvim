@@ -15,6 +15,24 @@ local interaction = require("fumo.interaction")
 local options = {}
 local greeted, greeting = false, true
 local character, artwork = "cirno", {}
+local defaultsActions = {
+	"yank",
+	"glance",
+	"tilt",
+	"faceplant",
+	"dance",
+	"orbit",
+	"wave",
+	"save",
+	"error",
+	"search",
+	"type",
+	"sleep",
+	"left",
+	"right",
+	"idle",
+}
+local actions, clips = {}, {}
 local choices = { "cirno", "reimu" }
 local sleep_ms = 30000
 local size = 28
@@ -309,11 +327,28 @@ function M.toggle()
 	end
 end
 function M.select(name)
-	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
+	assert(vim.tbl_contains(choices, name), "Unknown character")
 	M.stop()
 	character = name
 	M.start()
 end
+function M.play(name)
+	assert(vim.tbl_contains(actions, name), "Unknown Fumo animation")
+	if not plush or not plush.sprite.frames then
+		return
+	end
+	plush.action = nil
+	if clips[name] then
+		local clip = clips[name]
+		local now = uv.now()
+		plush.tiltAt = nil
+		plush.action, plush.since, plush.active, plush.until_ms = name, now, now, now + clip.ms * #clip.frames
+		plush.clip = clip
+	else
+		anim.play(plush, name, uv.now())
+	end
+end
+
 function M.setup(opts)
 	opts = opts or {}
 	assert(
@@ -330,7 +365,35 @@ function M.setup(opts)
 	assert(defaults[style], "Expected classic, chibi or hd")
 	local requested = sizing.parse(opts.size == nil and defaults[style] or opts.size)
 	assert(opts.behavior == nil or opts.behavior == "peek", "Expected behavior peek")
-	assert(vim.tbl_contains(choices, name), "Expected cirno or reimu")
+	local names = { "cirno", "reimu" }
+	for key, sprite in pairs(opts.artwork or {}) do
+		assert(type(key) == "string" and key:match("^[%w_-]+$") and type(sprite) == "table", "Invalid artwork entry")
+		if not vim.tbl_contains(names, key) then
+			table.insert(names, key)
+		end
+	end
+	assert(vim.tbl_contains(names, name), "Unknown character")
+	local list = vim.deepcopy(defaultsActions)
+	for key, clip in pairs(opts.animations or {}) do
+		assert(
+			type(key) == "string" and key:match("^[%w_-]+$") and not vim.tbl_contains(list, key),
+			"Invalid or reserved animation name"
+		)
+		assert(
+			type(clip) == "table"
+				and type(clip.ms) == "number"
+				and clip.ms >= 40
+				and clip.ms <= 10000
+				and type(clip.frames) == "table"
+				and vim.islist(clip.frames)
+				and #clip.frames > 0,
+			"Invalid animation"
+		)
+		for _, id in ipairs(clip.frames) do
+			assert(type(id) == "number" and id % 1 == 0 and id >= 1 and id <= 144, "Expected source frame 1–144")
+		end
+		table.insert(list, key)
+	end
 	assert(
 		opts.sleep_ms == nil or (type(opts.sleep_ms) == "number" and opts.sleep_ms > 0),
 		"Expected positive sleep_ms"
@@ -338,6 +401,7 @@ function M.setup(opts)
 	assert(opts.artwork == nil or type(opts.artwork) == "table", "Expected artwork table")
 	M.stop()
 	character = name
+	choices, actions, clips = names, list, vim.deepcopy(opts.animations or {})
 	renderer = opts.renderer or "auto"
 	options = { interactive = opts.interactive, walk = opts.walk, avoid_code = opts.avoid_code }
 	artwork = opts.artwork or {}
@@ -348,29 +412,8 @@ function M.setup(opts)
 	peek = opts.behavior == "peek"
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
-	local actions = {
-		"yank",
-		"glance",
-		"tilt",
-		"faceplant",
-		"dance",
-		"orbit",
-		"wave",
-		"save",
-		"error",
-		"search",
-		"type",
-		"sleep",
-		"left",
-		"right",
-		"idle",
-	}
 	api.nvim_create_user_command("FumoPlay", function(args)
-		assert(vim.tbl_contains(actions, args.args), "Unknown Fumo animation")
-		if plush and plush.sprite.frames then
-			plush.action = nil
-			anim.play(plush, args.args, uv.now())
-		end
+		M.play(args.args)
 	end, {
 		nargs = 1,
 		complete = function()

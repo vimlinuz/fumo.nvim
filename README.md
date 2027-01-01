@@ -4,7 +4,7 @@ Cirno and Reimu sit in the corner of Neovim or Neovide. They blink,
 follow cursor movement, react to typing and searches, celebrate writes,
 and fall asleep when you pause. Cirno has snowflakes and Reimu has sparkles.
 
-The plugin plays 144 bundled frames per character in pure Lua. It needs
+The plugin uses 144 original frames per character in pure Lua. It needs
 Neovim 0.10+ and a font with single-cell ▀ and ▄ glyphs. Use true color in
 a terminal. No image protocol or external runtime tools are required.
 
@@ -110,6 +110,89 @@ errors in the foreground trigger a shake. Identity uses start position,
 message, code and source. Removing and reintroducing an error counts again.
 Cursor movement, entering Insert mode, typing and entering a buffer wake
 a sleeping character. Use `:FumoPlay sleep` for a short sleep clip.
+
+## Independent motion preview
+
+From this checkout with Kitty installed, launch a clean Neovim session.
+
+```sh
+nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/layers-preview.lua'
+```
+
+Watch the collar during `:FumoPlay tilt`. The head pivots at the neck and
+the feet stay planted. Kitty plays 192 × 192 tiles precomposed from separate
+head and torso masks. In the breathing loop Cirno makes two small head
+movements per breath and Reimu makes one slower sway. Hair and ribbons trail
+the head, then settle after a tilt. The supplied sheets only show the front,
+so `:FumoPlay orbit` moves around a circle while facing forward.
+
+In the preview, click the face to pet, drag it to pin a position, or switch
+with `:FumoCharacter reimu` to clear the pin. Try `yy`, two quick undos,
+`:FumoPlay glance`, and `:checkhealth fumo`. Exit with `:qa!`.
+
+```lua
+require("fumo").setup({
+  variant = "hd",
+  renderer = "auto",
+  greeting = true,
+  interactive = true,
+  walk = true,
+  avoid_code = true,
+})
+```
+
+- `renderer = "auto"` selects local Kitty graphics for HD. `"blocks"`
+  forces the text renderer. `"kitty"` requests graphics even with another
+  variant, subject to the same safety checks. Unsupported clients fall back
+  to the selected text style. Inspect `require("fumo").status()` for the
+  active character and renderer. Neovide 0.17.7 exposes a grid UI without
+  a native image endpoint. It uses the overlay or float, with simpler tilts
+  and blinks. Fine gaze shifts can disappear at small sizes. Partial blocks
+  pick up the Normal background again when colors change.
+- The first visible bundled character waves once per module lifetime.
+  Disable with `greeting = false`. After a cursor move the eyes briefly
+  look toward the cursor in one of eight directions. Idle glances are
+  more frequent for Cirno. Reduced motion skips these automatic gestures,
+  breathing, tilts and walking. Motion off freezes the sprite.
+- Two observed decreases in the buffer change number within 1.4 seconds
+  trigger confusion. A single counted undo may produce only one event.
+  `TextYankPost` checks only the operator. The paper in `:FumoPlay yank`
+  is a fixed blank illustration. The plugin never requests register contents.
+- `interactive`, `walk` and `avoid_code` default to false. Mouse controls
+  need Neovim 0.11+ with mouse input enabled. They handle plain normal-mode
+  left presses in the central hitbox after mappings, leaving wheel events,
+  selection and existing mappings alone. Dragging takes priority over
+  walking and code avoidance. Toggling resets the pin.
+- Walking starts after 9.5 seconds between reactions and follows the bottom
+  edge until interrupted. Code avoidance compares estimated visible line
+  extents across splits and picks a less occupied corner. It can still
+  overlap wrapped lines, folds, virtual text or dense code. Cursor avoidance
+  takes priority, even after a drag.
+
+## Extend the companion
+
+Register a named 19 × 22 pixel character with an optional alternate pose.
+
+```lua
+local dots = string.rep(".", 19)
+local rows = vim.fn["repeat"]({ dots }, 22)
+for i = 7, 16 do rows[i] = ".....aaaaaaaaa....." end
+local blink = vim.deepcopy(rows)
+blink[11] = ".....a..aaa..a....."
+require("fumo").setup({
+  artwork = { tile = { palette = { a = "#78dfc2" }, idle = rows, blink = blink } },
+  character = "tile",
+  animations = { hello = { frames = { 49, 51, 53, 51, 49 }, ms = 120 } },
+})
+require("fumo").select("cirno")
+require("fumo").play("hello")
+```
+
+Custom characters use the small text format described below. Custom named
+sequences play on either bundled character with `:FumoPlay hello` or the
+Lua API. Pick a unique identifier and one or more original sheet indices
+from 1 to 144 in row-major order. Each frame lasts 40–10000 ms. New editor
+reactions may interrupt a clip.
 
 ## Custom frames
 

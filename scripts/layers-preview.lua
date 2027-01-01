@@ -11,7 +11,14 @@ vim.api.nvim_buf_set_lines(0, 0, -1, false, {
 vim.bo.filetype = "lua"
 vim.bo.modified = false
 vim.api.nvim_win_set_cursor(0, { 7, 0 })
-require("fumo").setup({ variant = "hd", size = 36, sleep_ms = 60000, interactive = true, walk = true, avoid_code = true })
+require("fumo").setup({
+	variant = "hd",
+	size = 36,
+	sleep_ms = 60000,
+	interactive = true,
+	walk = true,
+	avoid_code = true,
+})
 vim.defer_fn(function()
 	vim.cmd.FumoPlay("tilt")
 end, 1550)

@@ -1,14 +1,7 @@
 local api = vim.api
 local ns = api.nvim_create_namespace("fumo.frames")
 local M = {}
--- Cache color pairs per selection. Reuse the same extmark IDs across frames
--- so a redraw never sees an empty buffer between poses.
-function M.draw(buf, sprite, frame)
-	if not sprite.groups then
-		sprite.background = api.nvim_get_hl(0, { name = "Normal", link = false }).bg
-	end
-	local groups = sprite.groups or {}
-	sprite.groups = groups
+function M.pixels(sprite, frame)
 	local pixels
 	if frame > 224 then
 		sprite.poses = sprite.poses or require("fumo.atlas").poses(sprite.character, sprite.width)
@@ -24,6 +17,17 @@ function M.draw(buf, sprite, frame)
 	else
 		pixels = sprite.frames[frame]
 	end
+	return pixels
+end
+-- Cache color pairs per selection. Reuse the same extmark IDs across frames
+-- so a redraw never sees an empty buffer between poses.
+function M.draw(buf, sprite, frame)
+	if not sprite.groups then
+		sprite.background = api.nvim_get_hl(0, { name = "Normal", link = false }).bg
+	end
+	local groups = sprite.groups or {}
+	sprite.groups = groups
+	local pixels = M.pixels(sprite, frame)
 	local previous = sprite.previous
 	if not previous or sprite.buffer ~= buf or sprite.cacheGroups ~= groups then
 		previous = {}

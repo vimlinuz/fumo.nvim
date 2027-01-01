@@ -288,11 +288,13 @@ end
 local function create(character, leader)
 	local sprite = artwork[character]
 	local graphics = not sprite
-			and renderer ~= "blocks"
-			and renderer ~= "desktop"
+			and (renderer == "kitty" or renderer == "auto")
 			and (variant == "hd" or renderer == "kitty")
 			and require("fumo.kitty").open(character)
 		or nil
+	if not sprite and not pair and (renderer == "sixel" or renderer == "iterm2") then
+		graphics = require("fumo.terminal").open(renderer, character)
+	end
 	if graphics then
 		sprite = { frames = {} }
 	elseif not sprite then
@@ -458,8 +460,9 @@ end
 function M.setup(opts)
 	opts = opts or {}
 	assert(
-		opts.renderer == nil or vim.tbl_contains({ "auto", "blocks", "kitty", "desktop" }, opts.renderer),
-		"Expected auto, blocks, kitty or desktop"
+		opts.renderer == nil
+			or vim.tbl_contains({ "auto", "blocks", "kitty", "desktop", "sixel", "iterm2" }, opts.renderer),
+		"Expected auto, blocks, kitty, desktop, sixel or iterm2"
 	)
 	local name = opts.character or "cirno"
 	assert(

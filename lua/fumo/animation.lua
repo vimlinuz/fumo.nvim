@@ -27,7 +27,7 @@ local function idle(p, now)
 				return p.character == "cirno" and 195 or 196
 			end
 			-- End on the neutral tile before the eyelids close.
-			if p.graphics and age >= 500 then
+			if p.graphics and (type(p.graphics) ~= "table" or not p.graphics.indexed) and age >= 500 then
 				local t = (now - p.rest) / (p.blinkAt - p.rest)
 				return 161 + math.min(31, math.floor(t * 32))
 			end
@@ -117,7 +117,7 @@ function M.frame(p, now, sleep_ms)
 			-- Eight steps each way with a short hold at the apex.
 			return 145 + math.min(7, math.floor(math.min(t, 879 - t) / 40))
 		end
-		if p.graphics and t < 1200 then
+		if p.graphics and (type(p.graphics) ~= "table" or not p.graphics.indexed) and t < 1200 then
 			return 217 + math.floor((t - 880) / 40)
 		end
 		p.tiltAt = nil

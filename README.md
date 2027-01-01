@@ -78,7 +78,7 @@ including custom registrations. Character switches retain the current settings.
 | `enabled`         | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected. |
 | `variant`         | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                      |
 | `size`            | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.            |
-| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"`, `"kitty"` or `"desktop"`. See [Rendering](#rendering).                                                 |
+| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"`, `"kitty"`, `"desktop"`, `"sixel"` or `"iterm2"`. See [Rendering](#rendering).                          |
 | `motion`          | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                   |
 | `behavior`        | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                    |
 | `sleep_ms`        | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                   |
@@ -154,16 +154,16 @@ sprite dips first. Try `:doautocmd FocusGained` to simulate a return.
 Call `local f = require("fumo")` and `f.setup()` before using the commands.
 Use Tab completion for character and action names. Names are case-sensitive.
 
-| Command                          | Lua                     | Effect                                                                                                                    |
-| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| —                                | `f.setup(opts)`         | Apply the optional configuration table and register commands.                                                             |
-| `:FumoToggle`                    | `f.toggle()`            | Stop or restart the selected character.                                                                                   |
-| —                                | `f.start()`, `f.stop()` | Start if stopped or release the timer, event handlers and display.                                                        |
-| `:FumoCharacter reimu`           | `f.select("reimu")`     | Restart with a registered character, even if hidden.                                                                      |
-| `:FumoPlay wave`                 | `f.play("wave")`        | Request a built-in or registered clip. Has no effect while stopped or using custom artwork.                               |
-| —                                | `f.build(code)`         | Report a numeric build exit code for an active bundled character.                                                         |
-| `:lua =require("fumo").status()` | `f.status()`            | Return a table with `character` (string) and `renderer` (`"kitty"`, `"desktop"`, `"overlay"`, `"blocks"` or `"stopped"`). |
-| `:checkhealth fumo`              | —                       | Check renderer detection, glyph widths and bundled assets.                                                                |
+| Command                          | Lua                     | Effect                                                                                                                                           |
+| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| —                                | `f.setup(opts)`         | Apply the optional configuration table and register commands.                                                                                    |
+| `:FumoToggle`                    | `f.toggle()`            | Stop or restart the selected character.                                                                                                          |
+| —                                | `f.start()`, `f.stop()` | Start if stopped or release the timer, event handlers and display.                                                                               |
+| `:FumoCharacter reimu`           | `f.select("reimu")`     | Restart with a registered character, even if hidden.                                                                                             |
+| `:FumoPlay wave`                 | `f.play("wave")`        | Request a built-in or registered clip. Has no effect while stopped or using custom artwork.                                                      |
+| —                                | `f.build(code)`         | Report a numeric build exit code for an active bundled character.                                                                                |
+| `:lua =require("fumo").status()` | `f.status()`            | Return a table with `character` (string) and `renderer` (`"kitty"`, `"desktop"`, `"sixel"`, `"iterm2"`, `"overlay"`, `"blocks"` or `"stopped"`). |
+| `:checkhealth fumo`              | —                       | Check renderer detection, glyph widths and bundled assets.                                                                                       |
 
 ## Reactions
 
@@ -377,3 +377,25 @@ One timer serves both companions. Active gestures target 40 ms, breathing
 in Kitty targets 80 ms, quiet text frames 220 ms and hidden grids 320 ms.
 Input and resize events can shorten the next wait. Reduced motion uses
 120–240 ms for static feedback. Manual dragging stays responsive in all modes.
+
+### Experimental terminal graphics
+
+Explicitly select one protocol in a direct local Neovim 0.12+ TUI.
+Neither protocol is chosen by `auto`. Both use indexed 64 × 64 artwork
+and reserve an opaque, nonfocusable rectangle to restore the text on
+movement or stop. Use `renderer = "blocks"` if a terminal redraw hides
+the image or the terminal has disabled inline images.
+
+- `require("fumo").setup({ renderer = "sixel", size = 24 })` targets
+  Foot with `TERM=foot` or `foot-extra`. Pixel scaling is 1× below 24
+  columns, 2× from 24 and 3× from 36. Allow at least 6 × 12 pixels per
+  cell. The sprite starts at the reservation's top left. The hitbox can
+  differ from the drawn pixels, especially with large fonts.
+- `require("fumo").setup({ renderer = "iterm2", size = 24 })` uses
+  inline PNGs with `TERM_PROGRAM=iTerm.app` and an xterm-style TERM.
+  The encoder and protocol framing have automated tests. Live iTerm2
+  display and cleanup still need verification on macOS.
+
+Other client identities, multiple UIs, SSH, tmux, screen, Neovide and
+duo mode fall back to text at startup. The selected variant determines
+the fallback style.

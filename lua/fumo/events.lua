@@ -47,15 +47,35 @@ function M.attach(p)
 	on("BufWritePost", function()
 		play("save")
 	end)
-	on("DiagnosticChanged", function(ev)
-		if ev.buf ~= api.nvim_get_current_buf() then
-			return
-		end
-		for _, d in ipairs(ev.data and ev.data.diagnostics or {}) do
-			if d.severity == vim.diagnostic.severity.ERROR then
-				play("error")
-				break
+	-- Compare all publishers together, including unchanged namespaces.
+	local errors = {}
+	local foreground = api.nvim_get_current_buf()
+	on("BufEnter", function(ev)
+		foreground = ev.buf
+	end)
+	local function snapshot(buf)
+		local added, current = false, {}
+		for _, d in ipairs(vim.diagnostic.get(buf, { severity = vim.diagnostic.severity.ERROR })) do
+			local key = vim.json.encode({ d.lnum, d.col, d.message, tostring(d.code or ""), d.source or "" })
+			current[key] = true
+			if not (errors[buf] and errors[buf][key]) then
+				added = true
 			end
+		end
+		errors[buf] = current
+		return added
+	end
+	for _, buf in ipairs(api.nvim_list_bufs()) do
+		if api.nvim_buf_is_loaded(buf) then
+			snapshot(buf)
+		end
+	end
+	on("BufWipeout", function(ev)
+		errors[ev.buf] = nil
+	end)
+	on("DiagnosticChanged", function(ev)
+		if snapshot(ev.buf) and ev.buf == foreground then
+			play("error")
 		end
 	end)
 	on({ "CmdlineEnter", "CmdlineChanged" }, function(ev)

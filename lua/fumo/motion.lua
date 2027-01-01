@@ -68,6 +68,10 @@ function M.sample(p, now, pose, sleep_ms)
 		local t = math.min(1, (now - p.since) / 360)
 		return pose, p.character == "reimu" and pulse(t) or 0, p.character == "cirno" and pulse(t) or 0
 	end
+	if action == "error" then
+		local t = math.min(1, (now - p.since) / 720)
+		return pose, 2 * pulse(3 * t) * (1 - t), 0
+	end
 	if action == "save" then
 		local t = (now - p.since) / (p.until_ms - p.since)
 		if p.character == "cirno" then

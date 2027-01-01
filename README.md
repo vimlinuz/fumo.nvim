@@ -195,7 +195,7 @@ Try `:FumoPlay read` followed by `:FumoPlay tea`. At normal motion the arms lowe
 
 `:make` and `:lmake` (including their bang forms) use the shell exit code at
 `QuickFixCmdPost`. Zero triggers a dance. Other codes trigger a 1.68-second
-fall and recovery. Reduced motion substitutes a wave or the error clip.
+fall and recovery. Reduced motion holds an excited face on success and a blush on failure.
 For a safe Unix demo in a scratch session, run `:setlocal makeprg=false`
 and `:silent make!`, then repeat with `:setlocal makeprg=true`.
 Try `:FumoPlay faceplant` and `:FumoPlay dance` without running a build.

@@ -10,6 +10,8 @@ p.shown = false
 assert(pace.delay(p, 100) == 320)
 p.motion = "reduced"
 assert(pace.still(p, 0) == 300 and pace.still(p, 720) == 300)
+p.action = "faceplant"
+assert(pace.still(p, 100) == 292 and pace.still(p, 600) == 292)
 p.beat = 500
 assert(pace.still(p, 820) == 284 and pace.still(p, 32000) == 97)
 local f = require("fumo")

@@ -99,7 +99,7 @@ local function update(p)
 		pose = "sleep"
 	elseif p.typed and uv.now() - p.typed < 200 then
 		pose = "type"
-	elseif phase >= 2400 and phase < 2600 then
+	elseif mode == "normal" and phase >= 2400 and phase < 2600 then
 		pose = "blink"
 	end
 	if p.sprite.frames then

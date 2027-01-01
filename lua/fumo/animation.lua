@@ -64,6 +64,10 @@ for name, duration in pairs(poses.durations) do
 	clips[name] = { 1, duration / 16 }
 end
 function M.play(p, name, now)
+	local lead = p.leader or p
+	if lead.wake then
+		lead.wake()
+	end
 	p.tiltAt = nil
 	p.clip = nil
 	if name == "tilt" then

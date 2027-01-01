@@ -34,6 +34,7 @@ function M.place(p, now, limit, row, width, pose)
 	local normal = lead.motion == "normal"
 	local building = lead.five and now - lead.five < 1100 and lead.action == "dance"
 	local free = normal
+		and not lead.beat
 		and age < lead.sleep_ms
 		and not (lead.until_ms and now < lead.until_ms)
 		and not (lead.peer.until_ms and now < lead.peer.until_ms)

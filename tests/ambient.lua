@@ -30,6 +30,8 @@ f.setup({ duo = { enabled = true }, music = { enabled = true, playerctl = false 
 f.playback(true)
 assert(ambient.pose(p, p.beat + 600, 1) == 149)
 assert(ambient.pose(p.peer, p.beat + 740, 1) == 149)
+assert(require("fumo.duo").place(p, p.active + 5400, 43, 20, 28, 1) == 43)
+assert(not require("fumo.poses").hobby(p, p.active + 9000, 30000))
 f.playback(false)
 assert(not p.beat)
 f.play("save")

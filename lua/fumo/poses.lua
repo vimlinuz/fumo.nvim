@@ -14,6 +14,7 @@ function M.hobby(p, now, sleep)
 	local age = now - p.active
 	if
 		p.motion ~= "normal"
+		or (p.leader or p).beat
 		or age < 8200
 		or age >= sleep
 		or p.walking

@@ -46,6 +46,7 @@ local function idle(p, now)
 	return 1
 end
 -- Sheet row, milliseconds per frame. Hold the neutral pose between blinks.
+local poses = require("fumo.poses")
 local clips = {
 	idle = { 1, 110 },
 	yank = { 13, 70 },
@@ -59,6 +60,9 @@ local clips = {
 	type = { 8, 40 },
 	search = { 9, 90 },
 }
+for name, duration in pairs(poses.durations) do
+	clips[name] = { 1, duration / 16 }
+end
 function M.play(p, name, now)
 	p.tiltAt = nil
 	p.clip = nil

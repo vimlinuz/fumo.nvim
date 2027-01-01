@@ -1,3 +1,4 @@
+local poses = require("fumo.poses")
 local motion = require("fumo.motion")
 local renderer = "auto"
 local mode = "normal"
@@ -32,6 +33,7 @@ local defaultsActions = {
 	"right",
 	"idle",
 }
+vim.list_extend(defaultsActions, vim.tbl_keys(poses.durations))
 local actions, clips = {}, {}
 local choices = { "cirno", "reimu" }
 local sleep_ms = 30000
@@ -78,7 +80,8 @@ local function update(p)
 		hide(p)
 		return
 	end
-	local elapsed = uv.now() - p.active
+	local now = uv.now()
+	local elapsed = now - p.active
 	local phase = elapsed % 8000
 	local pose = "idle"
 	if elapsed >= sleep_ms then
@@ -89,11 +92,12 @@ local function update(p)
 		pose = "blink"
 	end
 	if p.sprite.frames then
-		pose = anim.frame(p, uv.now(), sleep_ms)
+		pose = anim.frame(p, now, sleep_ms)
 	end
 	local dx, dy = 0, 0
 	if p.sprite.frames then
-		pose, dx, dy = motion.sample(p, uv.now(), pose, sleep_ms)
+		pose, dx, dy = motion.sample(p, now, pose, sleep_ms)
+		pose, dx, dy = poses.sample(p, now, pose, dx, dy, sleep_ms)
 	elseif mode == "off" then
 		pose = "idle"
 	end
@@ -260,6 +264,7 @@ function M.start()
 		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
 		character = character,
 		motion = mode,
+		sleep_ms = sleep_ms,
 		peek = peek,
 		source = sprite.frames and sprite or nil,
 		graphics = graphics,
@@ -312,6 +317,7 @@ function M.start()
 		local now = uv.now()
 		local busy = p.grab
 			or p.walking
+			or p.gesture
 			or (p.until_ms and now < p.until_ms)
 			or p.tiltAt
 			or (p.blinkAt and now >= p.blinkAt - 150 and now < p.blinkAt + 240)

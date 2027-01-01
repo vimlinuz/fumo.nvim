@@ -31,7 +31,7 @@ api.nvim_exec_autocmds("CmdlineEnter", { pattern = "/" })
 expect(9)
 local tmp = vim.fn.tempname()
 vim.cmd("silent write " .. vim.fn.fnameescape(tmp))
-expect(5)
+expect(19)
 vim.diagnostic.set(
 	api.nvim_create_namespace("test"),
 	0,
@@ -39,7 +39,7 @@ vim.diagnostic.set(
 )
 expect(6)
 vim.cmd.FumoPlay("wave")
-expect(4)
+expect(15)
 fumo.stop()
 fumo.setup({ character = "reimu", sleep_ms = 100 })
 expect(7)

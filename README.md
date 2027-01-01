@@ -170,20 +170,26 @@ Use Tab completion for character and action names. Names are case-sensitive.
 Use any name below with `:FumoPlay` on a bundled character. Editor events
 can interrupt playback. A manual clip does not perform its associated edit.
 
-| Name                 | Automatic trigger or manual effect                                                                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `idle`               | At rest, blink every 2.4–4.8 seconds until sleep. Manual playback runs the idle row.                                                                                 |
-| `left`, `right`      | Backward or forward `CursorMoved` events when another reaction is not busy.                                                                                          |
-| `glance`             | Manual sideways look. During normal motion the eyes also track cursor movement briefly and glance occasionally at rest.                                              |
-| `type`, `tilt`       | `InsertCharPre` triggers typing. Pause in Insert mode for 820 ms to tilt once. Typing resets the delay. Leaving Insert mode, losing focus or moving away cancels it. |
-| `wave`               | Startup greeting or click to pet, when enabled.                                                                                                                      |
-| `yank`               | `TextYankPost` with operator `y` shows blank paper. Register contents are never read.                                                                                |
-| `save`               | `BufWritePost` celebrates a write.                                                                                                                                   |
-| `error`              | New foreground diagnostic error or two observed decreases in the change number within 1.4 seconds. A counted undo may produce only one event.                        |
-| `search`             | Opening or changing a `/` or `?` search command line.                                                                                                                |
-| `sleep`              | Inactivity for `sleep_ms`. Manual playback is a short clip.                                                                                                          |
-| `dance`, `faceplant` | Successful or failed build respectively.                                                                                                                             |
-| `orbit`              | Manual only. The characters travel in opposite directions.                                                                                                           |
+| Name                                                  | Automatic trigger or manual effect                                                                                                                                   |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `idle`                                                | At rest, blink every 2.4–4.8 seconds until sleep. Manual playback runs the idle row.                                                                                 |
+| `left`, `right`                                       | Backward or forward `CursorMoved` events when another reaction is not busy.                                                                                          |
+| `glance`                                              | Manual sideways look. During normal motion the eyes also track cursor movement briefly and glance occasionally at rest.                                              |
+| `type`, `tilt`                                        | `InsertCharPre` triggers typing. Pause in Insert mode for 820 ms to tilt once. Typing resets the delay. Leaving Insert mode, losing focus or moving away cancels it. |
+| `wave`                                                | Startup greeting or click to pet, when enabled.                                                                                                                      |
+| `clap`, `stretch`                                     | Manual two-arm gestures.                                                                                                                                             |
+| `smug`, `curious`, `embarrassed`, `sleepy`, `excited` | Manual expressions.                                                                                                                                                  |
+| `read`, `tea`, `draw`, `nap`                          | Manual or automatic at 8.2 seconds idle, then every 5.3 seconds in order. Only starts if 3.6 seconds remain before sleep.                                            |
+| `float`                                               | Manual hover with a contracting ground shadow.                                                                                                                       |
+| `yank`                                                | `TextYankPost` with operator `y` shows blank paper. Register contents are never read.                                                                                |
+| `save`                                                | `BufWritePost` celebrates a write.                                                                                                                                   |
+| `error`                                               | New foreground diagnostic error or two observed decreases in the change number within 1.4 seconds. A counted undo may produce only one event.                        |
+| `search`                                              | Opening or changing a `/` or `?` search command line.                                                                                                                |
+| `sleep`                                               | Inactivity for `sleep_ms`. Manual playback is a short clip.                                                                                                          |
+| `dance`, `faceplant`                                  | Successful or failed build respectively.                                                                                                                             |
+| `orbit`                                               | Manual only. The characters travel in opposite directions.                                                                                                           |
+
+Try `:FumoPlay read` followed by `:FumoPlay tea`. At normal motion the arms lower before changing props. A new reaction can skip the first few frames while an interrupted gesture or jump settles (up to 160 ms). Saves and dance hops compress on landing, and loose hair and ribbons trail changes of direction. These are precomputed poses with simple drawn props. Tiny text sizes lose shadow and expression detail. The new gestures and hobbies need normal motion.
 
 ## Builds and diagnostics
 

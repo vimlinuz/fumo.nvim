@@ -28,7 +28,7 @@ for _, name in ipairs({ "cirno", "reimu" }) do
 		api.nvim_exec_autocmds("CmdlineEnter", { pattern = pattern })
 		pose(129, 144)
 		vim.cmd("silent write! " .. vim.fn.fnameescape(path))
-		pose(65, 80)
+		pose(301, 316)
 	end
 	fumo.stop()
 end

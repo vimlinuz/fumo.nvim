@@ -91,12 +91,9 @@ function M.sample(p, now, pose, x, y, sleep)
 		return airborne(301 + pose - 113, 316)
 	end
 	if action == "left" or action == "right" then
-		local dir = action == "left" and 336 or 333
-		if t < 80 then
-			return dir, 0, 0
-		end
+		local dir = action == "left" and 335 or 334
 		if t < 160 or length - t < 80 then
-			return dir == 336 and 335 or 334, 0, 0
+			return dir, 0, 0
 		end
 	end
 	p.air = nil

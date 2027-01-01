@@ -50,7 +50,7 @@ function M.open(name)
 	if vim.fn.filereadable(path) ~= 1 then
 		return
 	end
-	local id = vim.uv.os_getpid() + 1000000
+	local id = vim.uv.os_getpid() + (name == "reimu" and 2000000 or 1000000)
 	local loaded = false
 	local function send(data)
 		local uis = api.nvim_list_uis()

@@ -1,10 +1,11 @@
 local api = vim.api
 local M = {}
-local ns = api.nvim_create_namespace("fumo.mouse")
+
 local function clamp(x, limit)
 	return math.min(limit, math.max(1, x))
 end
 function M.attach(p, opts)
+	local ns = api.nvim_create_namespace(p.leader and "fumo.peer.mouse" or "fumo.mouse")
 	p.walk = opts.walk
 	p.avoid = opts.avoid_code
 	p.nextWalk = p.active + 9500
@@ -47,7 +48,8 @@ function M.attach(p, opts)
 			return
 		elseif key == drag then
 			p.grab.moved = true
-			p.pin = { x = x - p.grab.x, y = y - p.grab.y }
+			local lead = p.leader or p
+			lead.pin = { x = x - p.grab.x - (p.peer and p.sprite.width or 0), y = y - p.grab.y }
 			p.walking = nil
 		elseif key == release then
 			if not p.grab.moved then
@@ -78,8 +80,8 @@ local function extents(p)
 	end
 	p.spans, p.dirty = spans, false
 end
-function M.place(p, limit, bottom, w, h, pose, sleep)
-	local x, y = limit, bottom
+function M.place(p, limit, bottom, w, h, pose, sleep, initial)
+	local x, y = initial or limit, bottom
 	if p.pin then
 		return clamp(p.pin.x, limit), clamp(p.pin.y, bottom), pose
 	end

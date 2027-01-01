@@ -11,6 +11,8 @@ local art = require("fumo.art")
 local anim = require("fumo.animation")
 local render = require("fumo.render")
 local M = {}
+local duo = require("fumo.duo")
+local pair, times = nil, {}
 local plush
 local interaction = require("fumo.interaction")
 local options = {}
@@ -53,11 +55,14 @@ local function hide(p)
 end
 
 local function update(p)
-	if plush ~= p then
+	if plush ~= (p.leader or p) then
 		return
 	end
 	if p.source then
 		local fitted = sizing.fit(size)
+		if p.duo then
+			fitted = math.min(fitted, math.floor((vim.o.columns - 3) / 2))
+		end
 		if fitted < 12 then
 			hide(p)
 			return
@@ -74,7 +79,8 @@ local function update(p)
 	if peek and p.source and mode == "normal" then
 		height = require("fumo.peek")(p, height, uv.now())
 	end
-	local limit = vim.o.columns - width - 1
+	local span = p.duo and width * 2 or width
+	local limit = vim.o.columns - span - 1
 	local row = vim.o.lines - vim.o.cmdheight - height - 2
 	if limit < 1 or row < 1 or vim.fn.strdisplaywidth("▀▄") ~= 2 then
 		hide(p)
@@ -103,7 +109,12 @@ local function update(p)
 	end
 	local col = limit
 	if p.source then
-		col, row, pose = interaction.place(p, limit, row, width, height, pose, sleep_ms)
+		local lead = p.leader or p
+		if p.duo then
+			col, row, pose = duo.place(p, now, limit, row, width, pose)
+			dx, dy = 0, 0
+		end
+		col, row, pose = interaction.place(lead, limit, row, span, height, pose, sleep_ms, col)
 	end
 	local cursor = api.nvim_win_get_cursor(0)
 	local pos = vim.fn.screenpos(0, cursor[1], cursor[2] + 1)
@@ -112,12 +123,12 @@ local function update(p)
 	local pad = mode == "normal" and p.source and math.min(4, math.max(0, limit - 2)) or 0
 	if
 		x >= col - 1 - pad
-		and x <= col + width + pad
+		and x <= col + span + pad
 		and y >= row - 1 - math.min(2, math.max(0, row - 2))
 		and y <= row + height + 1
 	then
-		col = x > width + 1 + pad and 1 or limit
-		if x >= col - 1 - pad and x <= col + width + pad then
+		col = x > span + 1 + pad and 1 or limit
+		if x >= col - 1 - pad and x <= col + span + pad then
 			if y <= height + 1 then
 				hide(p)
 				return
@@ -133,6 +144,9 @@ local function update(p)
 	end
 	if row > 1 then
 		row = math.max(2, row - dy)
+	end
+	if p.peer then
+		col = col + width
 	end
 	if p.lookUntil and uv.now() < p.lookUntil then
 		local gx, gy = x - col - width / 2, y - row - height / 2
@@ -166,7 +180,7 @@ local function update(p)
 		p.pose = pose
 	end
 	p.shown = true
-	if vim.g.neovide and p.sprite.frames then
+	if vim.g.neovide and p.sprite.frames and not p.duo then
 		if overlay.show(p, row, col, height) then
 			p.row, p.col, p.height = row, col, height
 			if p.win and api.nvim_win_is_valid(p.win) then
@@ -204,19 +218,16 @@ local function update(p)
 	p.height = height
 end
 
-function M.stop()
-	local p = plush
-	if not p then
-		return
-	end
-	plush = nil
+local function release(p)
 	if p.detach then
 		p.detach()
 	end
 	if p.restoreBuild then
 		p.restoreBuild()
 	end
-	p.timer:close()
+	if p.timer then
+		p.timer:close()
+	end
 	api.nvim_del_augroup_by_id(p.group)
 	hide(p)
 	if api.nvim_buf_is_valid(p.buf) then
@@ -224,23 +235,38 @@ function M.stop()
 	end
 end
 
+function M.stop()
+	local p = plush
+	if not p then
+		return
+	end
+	plush = nil
+	if p.peer then
+		release(p.peer)
+	end
+	release(p)
+end
 function M.build(code)
 	assert(type(code) == "number", "Expected a numeric build exit code")
 	if plush and plush.sprite.frames then
-		anim.play(plush, code == 0 and "dance" or "faceplant", uv.now())
+		local now = uv.now()
+		local reaction = code == 0 and "dance" or "faceplant"
+		anim.play(plush, reaction, now)
+		if plush.peer then
+			anim.play(plush.peer, reaction, now)
+			plush.five = code == 0 and plush.duo.high_five ~= false and now or nil
+		end
 	end
 end
 
 function M.status()
 	return {
 		character = character,
+		partner = plush and plush.peer and plush.peer.character,
 		renderer = not plush and "stopped" or plush.graphics and "kitty" or plush.overlay and "overlay" or "blocks",
 	}
 end
-function M.start()
-	if plush then
-		return
-	end
+local function create(character, leader)
 	local sprite = artwork[character]
 	local graphics = not sprite
 			and renderer ~= "blocks"
@@ -270,10 +296,9 @@ function M.start()
 		graphics = graphics,
 		buf = api.nvim_create_buf(false, true),
 		active = uv.now(),
-		timer = uv.new_timer(),
-		group = api.nvim_create_augroup("Fumo", { clear = true }),
+		leader = leader,
+		group = api.nvim_create_augroup(leader and "FumoPeer" or "Fumo", { clear = true }),
 	}
-	plush = p
 	api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertCharPre", "InsertEnter", "BufEnter" }, {
 		group = p.group,
 		callback = function(ev)
@@ -292,7 +317,9 @@ function M.start()
 			greeted = true
 			anim.play(p, "wave", uv.now())
 		end
-		p.restoreBuild = require("fumo.build")(p.group, M.build)
+		if not leader then
+			p.restoreBuild = require("fumo.build")(p.group, M.build)
+		end
 	end
 	api.nvim_create_autocmd("ColorScheme", {
 		group = p.group,
@@ -302,20 +329,54 @@ function M.start()
 			overlay.clear(p)
 		end,
 	})
+	return p
+end
+function M.start()
+	if plush then
+		return
+	end
+	local p = create(character)
+	if not p then
+		return
+	end
+	plush = p
+	if pair and p.source and not artwork.cirno and not artwork.reimu then
+		p.peer = create(character == "cirno" and "reimu" or "cirno", p)
+		p.duo, p.peer.duo = pair, pair
+		p.walk = false
+	end
+	p.timer = uv.new_timer()
+	local nextCheck = 0
+	local function refresh()
+		if #times > 0 and uv.now() >= nextCheck then
+			nextCheck = uv.now() + 10000
+			local nextName = duo.at(times, os.date("%H:%M"))
+			if nextName ~= p.scheduled and p.scheduled then
+				M.select(nextName)
+				return
+			end
+			p.scheduled = nextName
+		end
+		update(p)
+		if p.peer then
+			update(p.peer)
+		end
+	end
 	api.nvim_create_autocmd("VimLeavePre", { group = p.group, callback = M.stop })
-	update(p)
+	refresh()
 	-- A single outstanding tick avoids piling up callbacks during a build.
 	local tick
 	tick = vim.schedule_wrap(function()
 		if plush ~= p then
 			return
 		end
-		update(p)
+		refresh()
 		if plush ~= p then
 			return
 		end
 		local now = uv.now()
 		local busy = p.grab
+			or (p.peer and (p.peer.grab or p.peer.gesture))
 			or p.walking
 			or p.gesture
 			or (p.until_ms and now < p.until_ms)
@@ -406,8 +467,10 @@ function M.setup(opts)
 		"Expected positive sleep_ms"
 	)
 	assert(opts.artwork == nil or type(opts.artwork) == "table", "Expected artwork table")
+	local enabled, slots = duo.config(opts)
 	M.stop()
-	character = name
+	pair, times = enabled, slots
+	character = #times > 0 and duo.at(times, os.date("%H:%M")) or name
 	choices, actions, clips = names, list, vim.deepcopy(opts.animations or {})
 	renderer = opts.renderer or "auto"
 	options = { interactive = opts.interactive, walk = opts.walk, avoid_code = opts.avoid_code }

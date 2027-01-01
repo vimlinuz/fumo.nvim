@@ -83,6 +83,7 @@ return function(name, sample, index)
 		lag = ({ -6, -3, 3, 6 })[index - 108]
 	end
 	local offset = ((tile - 1) % 16 + math.floor((tile - 1) / 16) * 3072) * 192
+	local five = index == 109 and -1 or index == 112 and 1 or nil
 	local function arm(x, y, side, angle)
 		local cx, cy = 96 + side * (blue and 16 or 19), 134
 		local u, v = side * (x - cx), y - cy
@@ -105,6 +106,29 @@ return function(name, sample, index)
 		end
 	end
 	return function(x, y)
+		if five then
+			local d = 96 - five * (x - 96)
+			if
+				math.abs(d - 1) + math.abs(y - 102) < 8
+				or (math.abs(y - 102) < 2 and d < 14)
+				or (d < 3 and math.abs(y - 102) < 14)
+			then
+				return gold
+			end
+			x = x - five * (26 + 6 * soft((y - 70) / 50))
+			if (x - 96) * five > 14 and y >= 108 and y < (blue and 149 or 157) then
+				local raised = arm(96 + (x - 96) * 0.56, y + 7, five, -0.76)
+				if raised then
+					return raised
+				end
+				if (x - 96) * five > 17 and y >= 130 then
+					if (x - 96) * five > 18 + (y - 130) * 0.64 then
+						return clear
+					end
+					return sample(0, 96 + five * 10, math.min(156, y + 7))
+				end
+			end
+		end
 		local u, v = 96 + (x - 96) * (1 + (scale - 1) * 0.55), 181 + (y + up - 181) / scale
 		local fringe = soft(math.max((math.abs(u - 96) - 31) / 30, (72 - v) / 37)) * soft((132 - v) / 24)
 		u = u - (lag + ((kind == "wave" or kind == "stretch") and 3 * math.sin(math.pi * t) or 0)) * fringe

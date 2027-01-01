@@ -72,22 +72,23 @@ nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/layers
 All fields are optional. Each `setup(opts)` replaces the previous configuration,
 including custom registrations. Character switches retain the current settings.
 
-| Option        | Type              | Default                     | Values and behavior                                                                                                          |
-| ------------- | ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `character`   | string            | `"cirno"`                   | `"cirno"`, `"reimu"` or a key from `artwork`.                                                                                |
-| `enabled`     | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected. |
-| `variant`     | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                      |
-| `size`        | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.            |
-| `renderer`    | string            | `"auto"`                    | `"auto"`, `"blocks"` or `"kitty"`. See [Rendering](#rendering).                                                              |
-| `motion`      | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                   |
-| `behavior`    | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                    |
-| `sleep_ms`    | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                   |
-| `greeting`    | boolean           | `true`                      | Wave once per module lifetime on the first eligible start with an attached UI and normal motion.                             |
-| `interactive` | boolean           | `false`                     | Enable Normal-mode left click and drag on the central hitbox.                                                                |
-| `walk`        | boolean           | `false`                     | Walk along the bottom edge between reactions with normal motion and enough space.                                            |
-| `avoid_code`  | boolean           | `false`                     | Prefer a less occupied corner when text overlaps the sprite.                                                                 |
-| `artwork`     | table             | `{}`                        | Map names to [custom artwork](#custom-artwork), optionally replacing bundled characters.                                     |
-| `animations`  | table             | `{}`                        | Map new action names to [frame sequences](#custom-animations) for bundled characters.                                        |
+| Option            | Type              | Default                     | Values and behavior                                                                                                          |
+| ----------------- | ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `character`       | string            | `"cirno"`                   | `"cirno"`, `"reimu"` or a key from `artwork`.                                                                                |
+| `enabled`         | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected. |
+| `variant`         | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                      |
+| `size`            | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.            |
+| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"` or `"kitty"`. See [Rendering](#rendering).                                                              |
+| `motion`          | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                   |
+| `behavior`        | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                    |
+| `sleep_ms`        | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                   |
+| `greeting`        | boolean           | `true`                      | Wave once per module lifetime on the first eligible start with an attached UI and normal motion.                             |
+| `interactive`     | boolean           | `false`                     | Enable Normal-mode left click and drag on the central hitbox.                                                                |
+| `walk`            | boolean           | `false`                     | Walk along the bottom edge between reactions with normal motion and enough space.                                            |
+| `avoid_code`      | boolean           | `false`                     | Prefer a less occupied corner when text overlaps the sprite.                                                                 |
+| `artwork`         | table             | `{}`                        | Map names to [custom artwork](#custom-artwork), optionally replacing bundled characters.                                     |
+| `animations`      | table             | `{}`                        | Map new action names to [frame sequences](#custom-animations) for bundled characters.                                        |
+| `duo`, `schedule` | table             | `{}`                        | [Two companions or solo scheduling](#two-companions-and-solo-scheduling). Both disabled by default.                          |
 
 ### Size and position
 
@@ -294,3 +295,38 @@ before playing the sequence.
 - **No reaction** — Check motion, custom overrides and the relevant option.
   For clicks, check `:set mouse?` and `:verbose nmap <LeftMouse>`. For
   missing build failures, check `:set shellpipe?` and the runner's exit status.
+
+## Two companions and solo scheduling
+
+Both modes are opt-in. With both enabled, duo takes precedence and ignores
+the schedule. Use bundled artwork for duo. A custom character or an override
+of either bundled sprite keeps the session solo.
+
+```lua
+require("fumo").setup({
+  variant = "hd", size = 32, interactive = true,
+  duo = { enabled = true, social = true, chase = true, sit = true, high_five = true },
+})
+```
+
+Each duo option is boolean. Only `enabled` defaults to false. The partners
+trade waves (`social`), chase during quiet periods (`chase`), sit together
+instead of in opposite corners (`sit`), and high-five on successful builds
+before dancing (`high_five`). Try `:lua require("fumo").build(0)`.
+The selected character sits on the right and receives manual commands.
+`status().partner` names the other character. Dragging either pins the pair.
+Duo replaces solo walking, fits both sprites to the grid, hides below 27
+columns and uses two nonfocusable floats for text clients, including Neovide.
+Those floats can cover text. Set `avoid_code = true` to prefer clear corners.
+Travel and coordinated gestures require normal motion.
+
+For a solo companion, set local 24-hour start times. These are the defaults
+when `schedule.enabled` is true. The latest slot wins, wrapping past midnight.
+A manual selection lasts until the next character change. The running plugin
+checks the clock every ten seconds, using the existing animation timer.
+
+```lua
+require("fumo").setup({
+  schedule = { enabled = true, times = { ["06:00"] = "cirno", ["18:00"] = "reimu" } },
+})
+```

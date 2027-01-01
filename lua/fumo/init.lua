@@ -13,6 +13,7 @@ local anim = require("fumo.animation")
 local render = require("fumo.render")
 local M = {}
 local duo = require("fumo.duo")
+local scheduled
 local pair, times = nil, {}
 local plush
 local interaction = require("fumo.interaction")
@@ -362,6 +363,13 @@ function M.start()
 	if plush then
 		return
 	end
+	if #times > 0 then
+		local current = duo.at(times, os.date("%H:%M"))
+		if current ~= scheduled then
+			character = current
+		end
+		scheduled = current
+	end
 	local p = create(character)
 	if not p then
 		return
@@ -376,16 +384,16 @@ function M.start()
 		p.walk = false
 	end
 	p.timer = uv.new_timer()
-	local nextCheck = 0
+	local nextCheck = uv.now() + 10000
 	local function refresh()
 		if #times > 0 and uv.now() >= nextCheck then
 			nextCheck = uv.now() + 10000
 			local nextName = duo.at(times, os.date("%H:%M"))
-			if nextName ~= p.scheduled and p.scheduled then
+			if nextName ~= scheduled then
+				scheduled = nextName
 				M.select(nextName)
 				return
 			end
-			p.scheduled = nextName
 		end
 		update(p)
 		if p.peer then
@@ -514,7 +522,8 @@ function M.setup(opts)
 	blush = ambient.config(opts)
 	M.stop()
 	pair, times = enabled, slots
-	character = #times > 0 and duo.at(times, os.date("%H:%M")) or name
+	scheduled = #times > 0 and duo.at(times, os.date("%H:%M")) or nil
+	character = scheduled or name
 	choices, actions, clips = names, list, vim.deepcopy(opts.animations or {})
 	renderer = opts.renderer or "auto"
 	options = { interactive = opts.interactive, walk = opts.walk, avoid_code = opts.avoid_code }

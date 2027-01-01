@@ -44,3 +44,23 @@ f.build(0)
 assert(not p.five)
 f.stop()
 print("Duo layout, high five, schedule and cleanup passed")
+local date = os.date
+local time = "17:59"
+os.date = function(format, ...)
+	if format == "%H:%M" then
+		return time
+	end
+	return date(format, ...)
+end
+f.setup({ schedule = { enabled = true }, enabled = false })
+time = "18:00"
+f.start()
+assert(f.status().character == "reimu")
+f.select("cirno")
+assert(f.status().character == "cirno")
+f.stop()
+time = "06:00"
+f.start()
+assert(f.status().character == "cirno")
+f.stop()
+os.date = date

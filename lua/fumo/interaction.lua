@@ -43,6 +43,9 @@ function M.attach(p, opts)
 			if v < 0.16 or v > 0.94 or y >= p.row + p.height or math.abs(u - 0.5) > (v < 0.64 and 0.29 or 0.23) then
 				return
 			end
+			if (p.leader or p).wake then
+				(p.leader or p).wake()
+			end
 			p.grab = { x = x - p.col, y = y - p.row }
 		elseif not p.grab then
 			return

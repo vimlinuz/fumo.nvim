@@ -1,3 +1,4 @@
+local pacing = require("fumo.pacing")
 local poses = require("fumo.poses")
 local motion = require("fumo.motion")
 local renderer = "auto"
@@ -101,10 +102,10 @@ local function update(p)
 		pose = "blink"
 	end
 	if p.sprite.frames then
-		pose = anim.frame(p, now, sleep_ms)
+		pose = mode == "reduced" and pacing.still(p, now) or anim.frame(p, now, sleep_ms)
 	end
 	local dx, dy = 0, 0
-	if p.sprite.frames then
+	if p.sprite.frames and mode ~= "reduced" then
 		pose, dx, dy = motion.sample(p, now, pose, sleep_ms)
 		pose, dx, dy = poses.sample(p, now, pose, dx, dy, sleep_ms)
 		pose = ambient.pose(p, now, pose)
@@ -392,16 +393,25 @@ function M.start()
 			return
 		end
 		local now = uv.now()
-		local busy = p.grab
-			or (p.peer and (p.peer.grab or p.peer.gesture))
-			or p.walking
-			or p.gesture
-			or (p.until_ms and now < p.until_ms)
-			or p.tiltAt
-			or (p.blinkAt and now >= p.blinkAt - 150 and now < p.blinkAt + 240)
-			or (p.peek and now - p.active < 2300)
-		p.timer:start(busy and 40 or p.graphics and 80 or 120, 0, tick)
+		p.timer:start(pacing.delay(p, now), 0, tick)
 	end)
+	p.wake = function()
+		if plush == p and p.timer:get_due_in() > 40 then
+			p.timer:start(40, 0, tick)
+		end
+	end
+	local wakeEvents = {
+		"InsertCharPre",
+		"VimResized",
+		"CursorMoved",
+		"CursorMovedI",
+		"InsertEnter",
+		"BufEnter",
+		"FocusGained",
+		"VimResume",
+		"ColorScheme",
+	}
+	api.nvim_create_autocmd(wakeEvents, { group = p.group, callback = p.wake })
 	p.timer:start(40, 0, tick)
 end
 function M.toggle()
@@ -422,6 +432,7 @@ function M.play(name)
 	if not plush or not plush.sprite.frames then
 		return
 	end
+	plush.wake()
 	plush.action = nil
 	if clips[name] then
 		local clip = clips[name]

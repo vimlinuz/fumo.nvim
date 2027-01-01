@@ -139,9 +139,7 @@ always uses text, including the Neovide overlay where possible.
 - `"normal"` enables movement and gestures. Idle shifts occur every 12 seconds
   before sleep. Cirno hops during the 2.88-second dance and Reimu sways and
   rebounds. Orbit traces a 3.1-second loop while the character faces forward.
-- `"reduced"` retains blinks and frame reactions without action-driven travel.
-  Dance and orbit become waves and faceplant becomes the error clip. It
-  skips greeting, automatic gaze, breathing, tilt, walking and Peek.
+- `"reduced"` holds one feedback pose per reaction, including a smile for music, an excited face for success and a blush for failed builds. It uses the first frame of custom clips and skips automatic travel, greeting, blinking, tilt, transitions, hobbies and Peek.
 - `"off"` holds the resting pose even during manual playback. Cursor and
   code avoidance and manual repositioning still apply.
 
@@ -191,7 +189,7 @@ can interrupt playback. A manual clip does not perform its associated edit.
 | `dance`, `faceplant`                                  | Successful or failed build respectively.                                                                                                                             |
 | `orbit`                                               | Manual only. The characters travel in opposite directions.                                                                                                           |
 
-Try `:FumoPlay read` followed by `:FumoPlay tea`. At normal motion the arms lower before changing props. A new reaction can skip the first few frames while an interrupted gesture or jump settles (up to 160 ms). Saves and dance hops compress on landing, and loose hair and ribbons trail changes of direction. These are precomputed poses with simple drawn props. Tiny text sizes lose shadow and expression detail. The new gestures and hobbies need normal motion.
+Try `:FumoPlay read` followed by `:FumoPlay tea`. At normal motion the arms lower before changing props. A new reaction can skip the first few frames while an interrupted gesture or jump settles (up to 160 ms). Saves and dance hops compress on landing, and loose hair and ribbons trail changes of direction. These are precomputed poses with simple drawn props. Tiny text sizes lose shadow and expression detail. Animated gestures and automatic hobbies need normal motion.
 
 ## Builds and diagnostics
 
@@ -351,3 +349,10 @@ to true and subscribes to local playback status if installed. No audio,
 track details or periodic queries are used. The example uses a boolean Lua
 hook instead. Report playback again after switching characters or restarting
 the plugin. Stopping Fumo releases the listener.
+
+### Frame pacing
+
+One timer serves both companions. Active gestures target 40 ms, breathing
+in Kitty targets 80 ms, quiet text frames 220 ms and hidden grids 320 ms.
+Input and resize events can shorten the next wait. Reduced motion uses
+120–240 ms for static feedback. Manual dragging stays responsive in all modes.

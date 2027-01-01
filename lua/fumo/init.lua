@@ -18,6 +18,7 @@ local interaction = require("fumo.interaction")
 local options = {}
 local ambient = require("fumo.ambient")
 local blush
+local music = {}
 local greeted, greeting = false, true
 local character, artwork = "cirno", {}
 local defaultsActions = {
@@ -106,6 +107,7 @@ local function update(p)
 	if p.sprite.frames then
 		pose, dx, dy = motion.sample(p, now, pose, sleep_ms)
 		pose, dx, dy = poses.sample(p, now, pose, dx, dy, sleep_ms)
+		pose = ambient.pose(p, now, pose)
 	elseif mode == "off" then
 		pose = "idle"
 	end
@@ -221,6 +223,10 @@ local function update(p)
 end
 
 local function release(p)
+	p.closed = true
+	if p.player then
+		pcall(p.player.kill, p.player, 15)
+	end
 	if p.detach then
 		p.detach()
 	end
@@ -247,6 +253,10 @@ function M.stop()
 		release(p.peer)
 	end
 	release(p)
+end
+function M.playback(playing)
+	assert(type(playing) == "boolean", "Expected boolean")
+	ambient.playing(plush, playing)
 end
 function M.build(code)
 	assert(type(code) == "number", "Expected a numeric build exit code")
@@ -300,6 +310,7 @@ local function create(character, leader)
 		active = uv.now(),
 		leader = leader,
 		blush = blush,
+		music = music,
 		group = api.nvim_create_augroup(leader and "FumoPeer" or "Fumo", { clear = true }),
 	}
 	api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertCharPre", "InsertEnter", "BufEnter" }, {
@@ -343,6 +354,9 @@ function M.start()
 		return
 	end
 	plush = p
+	if p.source then
+		ambient.listen(p)
+	end
 	if pair and p.source and not artwork.cirno and not artwork.reimu then
 		p.peer = create(character == "cirno" and "reimu" or "cirno", p)
 		p.duo, p.peer.duo = pair, pair
@@ -471,6 +485,8 @@ function M.setup(opts)
 	)
 	assert(opts.artwork == nil or type(opts.artwork) == "table", "Expected artwork table")
 	local enabled, slots = duo.config(opts)
+	assert(opts.music == nil or type(opts.music) == "table", "Expected music table")
+	music = vim.deepcopy(opts.music or {})
 	blush = ambient.config(opts)
 	M.stop()
 	pair, times = enabled, slots

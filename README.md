@@ -72,24 +72,24 @@ nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/layers
 All fields are optional. Each `setup(opts)` replaces the previous configuration,
 including custom registrations. Character switches retain the current settings.
 
-| Option            | Type              | Default                     | Values and behavior                                                                                                                                                                                                                            |
-| ----------------- | ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `character`       | string            | `"cirno"`                   | `"cirno"`, `"reimu"` or a key from `artwork`.                                                                                                                                                                                                  |
-| `enabled`         | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected.                                                                                                                   |
-| `variant`         | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                                                                                                                                        |
-| `size`            | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.                                                                                                                              |
-| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"` or `"kitty"`. See [Rendering](#rendering).                                                                                                                                                                                |
-| `motion`          | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                                                                                                                                     |
-| `behavior`        | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                                                                                                                                      |
-| `sleep_ms`        | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                                                                                                                                     |
-| `greeting`        | boolean           | `true`                      | Wave once per module lifetime on the first eligible start with an attached UI and normal motion.                                                                                                                                               |
-| `interactive`     | boolean           | `false`                     | Enable Normal-mode left click and drag on the central hitbox.                                                                                                                                                                                  |
-| `blush`           | table             | `{}`                        | With `interactive = true`, set `blush = { enabled = true, count = 3, window_ms = 2000, cooldown_ms = 4000 }` to blush after repeated pets. Disabled by default. Positive integer thresholds apply separately per character. Drags never count. |
-| `walk`            | boolean           | `false`                     | Walk along the bottom edge between reactions with normal motion and enough space.                                                                                                                                                              |
-| `avoid_code`      | boolean           | `false`                     | Prefer a less occupied corner when text overlaps the sprite.                                                                                                                                                                                   |
-| `artwork`         | table             | `{}`                        | Map names to [custom artwork](#custom-artwork), optionally replacing bundled characters.                                                                                                                                                       |
-| `animations`      | table             | `{}`                        | Map new action names to [frame sequences](#custom-animations) for bundled characters.                                                                                                                                                          |
-| `duo`, `schedule` | table             | `{}`                        | [Two companions or solo scheduling](#two-companions-and-solo-scheduling). Both disabled by default.                                                                                                                                            |
+| Option            | Type              | Default                     | Values and behavior                                                                                                          |
+| ----------------- | ----------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `character`       | string            | `"cirno"`                   | `"cirno"`, `"reimu"` or a key from `artwork`.                                                                                |
+| `enabled`         | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected. |
+| `variant`         | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                      |
+| `size`            | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.            |
+| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"` or `"kitty"`. See [Rendering](#rendering).                                                              |
+| `motion`          | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                   |
+| `behavior`        | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                    |
+| `sleep_ms`        | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                   |
+| `greeting`        | boolean           | `true`                      | Wave once per module lifetime on the first eligible start with an attached UI and normal motion.                             |
+| `interactive`     | boolean           | `false`                     | Enable Normal-mode left click and drag on the central hitbox.                                                                |
+| `blush`, `music`  | table             | `{}`                        | [Repeated pets and playback](#repeated-pets-and-playback). Both disabled by default.                                         |
+| `walk`            | boolean           | `false`                     | Walk along the bottom edge between reactions with normal motion and enough space.                                            |
+| `avoid_code`      | boolean           | `false`                     | Prefer a less occupied corner when text overlaps the sprite.                                                                 |
+| `artwork`         | table             | `{}`                        | Map names to [custom artwork](#custom-artwork), optionally replacing bundled characters.                                     |
+| `animations`      | table             | `{}`                        | Map new action names to [frame sequences](#custom-animations) for bundled characters.                                        |
+| `duo`, `schedule` | table             | `{}`                        | [Two companions or solo scheduling](#two-companions-and-solo-scheduling). Both disabled by default.                          |
 
 ### Size and position
 
@@ -331,3 +331,23 @@ require("fumo").setup({
   schedule = { enabled = true, times = { ["06:00"] = "cirno", ["18:00"] = "reimu" } },
 })
 ```
+
+## Repeated pets and playback
+
+```lua
+require("fumo").setup({
+  interactive = true,
+  blush = { enabled = true, count = 3, window_ms = 2000, cooldown_ms = 4000 },
+  music = { enabled = true, playerctl = false },
+})
+require("fumo").playback(true) -- false on pause or stop
+```
+
+Both `enabled` flags default to false. The positive integer blush defaults
+above count clicks separately per companion. Drags never count. During the
+cooldown, further pets have no effect. Music adds a quiet sway during idle
+time and yields to other reactions. With music enabled, `playerctl` defaults
+to true and subscribes to local playback status if installed. No audio,
+track details or periodic queries are used. The example uses a boolean Lua
+hook instead. Report playback again after switching characters or restarting
+the plugin. Stopping Fumo releases the listener.

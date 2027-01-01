@@ -16,3 +16,47 @@ assert(a.action == "embarrassed" and b.action == "wave")
 ambient.pet(a, 4400)
 assert(#a.pets == 0 and a.cooldown == 8000)
 assert(not pcall(ambient.config, { blush = { count = -1 } }))
+local f = require("fumo")
+local events = require("fumo.events")
+local attach, p = events.attach
+events.attach = function(s)
+	p = s.leader or s
+	attach(s)
+end
+f.setup()
+f.playback(true)
+assert(not p.beat)
+f.setup({ duo = { enabled = true }, music = { enabled = true, playerctl = false } })
+f.playback(true)
+assert(ambient.pose(p, p.beat + 600, 1) == 149)
+assert(ambient.pose(p.peer, p.beat + 740, 1) == 149)
+f.playback(false)
+assert(not p.beat)
+f.play("save")
+assert(ambient.pose(p, vim.uv.now(), 65) == 65)
+f.stop()
+local system = vim.system
+local executable = vim.fn.executable
+vim.fn.executable = function()
+	return 1
+end
+local dead
+vim.system = function(args, opts)
+	assert(table.concat(args, " ") == "playerctl --follow status")
+	opts.stdout(nil, "Play")
+	opts.stdout(nil, "ing\n")
+	return {
+		kill = function()
+			dead = true
+		end,
+	}
+end
+f.setup({ music = { enabled = true } })
+assert(vim.wait(200, function()
+	return p.beat
+end))
+f.stop()
+assert(dead)
+vim.fn.executable = executable
+vim.system = system
+print("Pet and playback checks passed")

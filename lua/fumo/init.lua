@@ -168,11 +168,21 @@ function M.stop()
 		return
 	end
 	plush = nil
+	if p.restoreBuild then
+		p.restoreBuild()
+	end
 	p.timer:close()
 	api.nvim_del_augroup_by_id(p.group)
 	hide(p)
 	if api.nvim_buf_is_valid(p.buf) then
 		api.nvim_buf_delete(p.buf, { force = true })
+	end
+end
+
+function M.build(code)
+	assert(type(code) == "number", "Expected a numeric build exit code")
+	if plush and plush.sprite.frames then
+		anim.play(plush, code == 0 and "dance" or "faceplant", uv.now())
 	end
 end
 
@@ -218,6 +228,7 @@ function M.start()
 	})
 	if p.sprite.frames then
 		require("fumo.events").attach(p)
+		p.restoreBuild = require("fumo.build")(p.group, M.build)
 	end
 	api.nvim_create_autocmd("ColorScheme", {
 		group = p.group,

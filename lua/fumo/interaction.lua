@@ -89,8 +89,14 @@ function M.place(p, limit, bottom, w, h, pose, sleep)
 			p.walking = nil
 			p.nextWalk = now + 9500
 		elseif now >= p.nextWalk then
-			p.walking = p.walking or now
-			local t = math.min(1, (now - p.walking) / math.max(2400, limit * 36))
+			local duration = math.max(2400, limit * 36)
+			if not p.walking or p.duration ~= duration then
+				-- Resume from the last fraction after an interruption or resize.
+				local progress = p.progress or 1
+				p.walking = now - duration * (p.left and progress or 1 - progress)
+				p.duration = duration
+			end
+			local t = math.min(1, (now - p.walking) / duration)
 			p.progress = p.left and t or 1 - t
 			pose = (p.left and 17 or 33) + math.floor((now - p.walking) / 80) % 16
 			if t >= 1 then

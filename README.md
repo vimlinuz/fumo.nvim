@@ -8,10 +8,14 @@ The plugin uses 144 original frames per character in pure Lua. It needs
 Neovim 0.10+ and a font with single-cell ▀ and ▄ glyphs. Use true color in
 a terminal. No image protocol or external runtime tools are required.
 
-## Watch Cirno and Reimu in action
+## Demo
 
-- [Watch Kitty HD (MP4, 21 seconds)](docs/demos/kitty.mp4) shows the full 192 × 192 sprites rendered with Kitty graphics.
-- [Watch the Neovide fallback (MP4, 21 seconds)](docs/demos/neovide.mp4) shows the same characters drawn with colored Unicode half-blocks.
+[![Cirno tilts her head beside Lua code in Neovim. Play the Kitty HD demo.](docs/demos/preview.png)](docs/demos/kitty.mp4)
+
+Watch Cirno and Reimu tilt their heads when typing pauses, wave when clicked, and jump on save. Both clips are silent and run for 12 seconds.
+
+- [Kitty HD (MP4)](docs/demos/kitty.mp4) renders the full 192 × 192 sprites with Kitty graphics.
+- [Neovide fallback (MP4)](docs/demos/neovide.mp4) draws the same reactions with colored Unicode half-blocks.
 
 ## Try it
 

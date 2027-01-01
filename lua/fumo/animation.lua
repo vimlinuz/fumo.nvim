@@ -65,6 +65,7 @@ for name, duration in pairs(poses.durations) do
 end
 function M.play(p, name, now)
 	local lead = p.leader or p
+	lead.five = nil -- A new reaction on either partner interrupts the shared gesture.
 	if lead.wake then
 		lead.wake()
 	end

@@ -455,6 +455,7 @@ function M.play(name)
 	plush.action = nil
 	if clips[name] then
 		local clip = clips[name]
+		plush.five = nil
 		local now = uv.now()
 		plush.tiltAt = nil
 		plush.action, plush.since, plush.active, plush.until_ms = name, now, now, now + clip.ms * #clip.frames

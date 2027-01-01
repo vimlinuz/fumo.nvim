@@ -26,6 +26,9 @@ for _, mode in ipairs({ "normal", "reduced", "off" }) do
 	vim.wait(550)
 	if mode == "normal" then
 		assert(p.pose == 333 and q.pose == 336)
+		require("fumo.ambient").pet(q, vim.uv.now())
+		local _, _, pose = duo.place(q, vim.uv.now(), 43, 20, 225)
+		assert(pose == 225, "a pet interrupts the shared high five")
 	end
 	vim.o.columns = 26
 	assert(vim.wait(500, function()

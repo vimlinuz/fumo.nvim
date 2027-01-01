@@ -33,6 +33,13 @@ assert(ambient.pose(p.peer, p.beat + 740, 1) == 149)
 assert(require("fumo.duo").place(p, p.active + 5400, 43, 20, 1) == 43)
 assert(not require("fumo.poses").hobby(p, p.active + 9000, 30000))
 f.playback(false)
+for _, state in ipairs({ p, p.peer }) do
+	for _ = 1, 3 do
+		ambient.pose(state, state.active + 800, 1)
+	end
+	assert(not state.bob)
+end
+assert(require("fumo.pacing").delay(p, p.active + 800) == 220)
 assert(not p.beat)
 f.play("save")
 assert(ambient.pose(p, vim.uv.now(), 65) == 65)

@@ -19,7 +19,11 @@ local function interval(p, now)
 	if p.sprite and not p.sprite.frames then
 		return 120
 	end
-	local phase = age % 18000
+	local lead = p.leader or p
+	local idle = now - lead.active
+	local phase = idle % 18000
+	local social = p.duo and p.duo.social ~= false and phase >= 1700 and phase < 3200
+	local chase = p.duo and p.duo.chase ~= false and phase >= 3400 and phase < 7700
 	if
 		p.walking
 		or p.gesture
@@ -27,7 +31,7 @@ local function interval(p, now)
 		or acting
 		or p.tiltAt
 		or (p.peek and (age < 2300 or p.target ~= p.visible))
-		or (p.duo and age < p.sleep_ms and phase >= 1700 and phase < 7700)
+		or ((social or chase) and idle < lead.sleep_ms and not lead.pin and not lead.beat)
 	then
 		return 40
 	end

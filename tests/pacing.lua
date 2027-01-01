@@ -2,6 +2,11 @@ vim.opt.rtp:prepend(".")
 local pace = require("fumo.pacing")
 local p = { shown = true, active = 0, motion = "normal", sleep_ms = 30000 }
 assert(pace.delay(p, 100) == 220)
+p.duo = { social = false, chase = false }
+assert(pace.delay(p, 2100) == 220 and pace.delay(p, 4000) == 220)
+p.duo.chase = true
+assert(pace.delay(p, 4000) == 40)
+p.duo = nil
 p.graphics = true
 assert(pace.delay(p, 100) == 80)
 p.action, p.until_ms = "save", 800

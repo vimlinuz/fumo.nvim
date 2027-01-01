@@ -93,7 +93,7 @@ function M.pose(p, now, pose)
 		local phase = (now - lead.beat) / (p.leader and 1480 or 1200)
 		p.bob = math.floor((1 - math.cos(phase * 2 * math.pi)) * 2.5 + 0.5)
 	elseif not lead.beat and p.bob then
-		p.bob = math.max(0, p.bob - 2)
+		p.bob = p.bob > 2 and p.bob - 2 or nil
 	else
 		p.bob = nil
 	end

@@ -28,6 +28,19 @@ function M.attach(p)
 			p.tiltAt = nil
 		end
 	end)
+	if p.peek and p.motion == "normal" then
+		on({ "FocusGained", "VimResume" }, function()
+			local now = vim.uv.now()
+			if p.returned and now - p.returned < 650 then
+				return
+			end
+			p.dip = p.visible and p.visible > math.ceil(p.sprite.height * 0.73)
+			p.active, p.returned, p.tiltAt = now, now, nil
+			if p.action == "sleep" then
+				p.action, p.until_ms = nil, nil
+			end
+		end)
+	end
 	on("InsertCharPre", function()
 		play("type")
 	end)

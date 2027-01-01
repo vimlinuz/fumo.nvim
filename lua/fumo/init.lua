@@ -196,6 +196,7 @@ function M.start()
 		sprite = sprite.frames and sprite or vim.deepcopy(sprite),
 		character = character,
 		motion = mode,
+		peek = peek,
 		source = sprite.frames and sprite or nil,
 		graphics = variant == "hd" and sprite.frames and require("fumo.kitty").open(character) or nil,
 		buf = api.nvim_create_buf(false, true),

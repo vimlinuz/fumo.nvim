@@ -52,3 +52,48 @@ for _, name in ipairs({ "cirno", "reimu" }) do
 	assert(p.timer:is_closing())
 end
 print("Typing pause passed")
+local draws = {}
+require("fumo.kitty").open = function()
+	return {
+		clear = function() end,
+		draw = function(frame, row, col, width, height, full)
+			assert(row + height == vim.o.lines - vim.o.cmdheight - 2)
+			assert(full == 12 and width == 24)
+			draws[height] = true
+		end,
+	}
+end
+for _, name in ipairs({ "cirno", "reimu" }) do
+	fumo.setup({ variant = "hd", behavior = "peek", character = name, size = 24 })
+	assert(vim.wait(800, function()
+		return p.visible == 12
+	end))
+	draws = {}
+	fire("FocusGained")
+	local first = p.returned
+	assert(first)
+	vim.wait(100)
+	fire("VimResume")
+	assert(first == p.returned)
+	assert(vim.wait(900, function()
+		return draws[11] and draws[12]
+	end))
+	vim.wait(700)
+	p.active = vim.uv.now() - 31000
+	assert(vim.wait(900, function()
+		return p.visible == 9 and p.pose >= 97 and p.pose <= 112
+	end))
+	draws = {}
+	fire("VimResume")
+	assert(vim.wait(900, function()
+		return draws[10] and draws[11] and draws[12] and p.pose == 1
+	end))
+	fumo.stop()
+end
+for _, mode in ipairs({ "off", "reduced" }) do
+	fumo.setup({ motion = mode, behavior = "peek" })
+	fire("FocusGained")
+	assert(not p.returned)
+	fumo.stop()
+end
+print("Return peek passed")

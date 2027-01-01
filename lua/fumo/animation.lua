@@ -13,6 +13,10 @@ local function idle(p, now)
 	end
 	local elapsed = now - p.blinkAt
 	if elapsed < 0 then
+		if p.graphics and p.motion == "normal" and now - p.active >= 500 then
+			local step = p.character == "cirno" and 100 or 140
+			return 161 + math.floor((now - p.active - 500) / step) % 32
+		end
 		return 1
 	end
 	-- The original eyes close through tiles 11, 12 and 13.
@@ -36,6 +40,13 @@ local clips = {
 }
 function M.play(p, name, now)
 	p.tiltAt = nil
+	if name == "tilt" then
+		p.active, p.since, p.action, p.until_ms, p.tiltAt = now, now, nil, nil, now
+		if p.motion ~= "normal" then
+			p.tiltAt = nil
+		end
+		return
+	end
 	if name == "faceplant" then
 		p.active, p.since, p.action, p.until_ms = now, now, name, now + 1680
 		return

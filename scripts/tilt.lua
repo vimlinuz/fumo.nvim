@@ -25,15 +25,26 @@ return function(rgba, name)
 			math.floor(a + 0.5)
 		)
 	end
+	local pose = dofile("scripts/layers.lua")(name, sample)
 	local strip = {}
-	for y = 0, 191 do
-		local row = {}
-		for step = 1, 16 do
-			for x = 0, 191 do
-				row[#row + 1] = sample(step > 8 and 11 * 192 or 0, tilt.source(x, y, step, name))
-			end
+	for row = 0, 2 do
+		local layers = {}
+		for col = 1, 16 do
+			layers[col] = pose(row == 0 and col or (row - 1) * 16 + col + 8)
 		end
-		strip[#strip + 1] = table.concat(row)
+		for y = 0, 191 do
+			local line = {}
+			for col = 1, 16 do
+				for x = 0, 191 do
+					if row == 0 and col > 8 then
+						line[#line + 1] = sample(11 * 192, tilt.source(x, y, col, name))
+					else
+						line[#line + 1] = layers[col](x, y)
+					end
+				end
+			end
+			strip[#strip + 1] = table.concat(line)
+		end
 	end
 	return table.concat(strip)
 end

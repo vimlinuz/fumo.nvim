@@ -25,7 +25,7 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 		"magick",
 		path,
 		"-size",
-		"3072x192",
+		"3072x576",
 		"-depth",
 		"8",
 		"rgba:-",

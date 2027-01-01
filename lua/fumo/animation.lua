@@ -36,6 +36,10 @@ local clips = {
 }
 function M.play(p, name, now)
 	p.tiltAt = nil
+	if name == "faceplant" then
+		p.active, p.since, p.action, p.until_ms = now, now, name, now + 1680
+		return
+	end
 	if name == "dance" or name == "orbit" then
 		p.active, p.since, p.action, p.until_ms =
 			now, now, name, now + (name == "orbit" and motion.orbit or motion.duration)
@@ -73,6 +77,16 @@ function M.frame(p, now, sleep_ms)
 		return idle(p, now)
 	else
 		return idle(p, now)
+	end
+	if name == "faceplant" then
+		-- Close the eyes, fall quickly, stay down, then rise more slowly.
+		if p.motion ~= "normal" then
+			return 81 + math.floor(elapsed / 105)
+		end
+		if elapsed < 120 or elapsed >= 1560 then
+			return 12
+		end
+		return 153 + math.min(7, math.floor((elapsed - 120) / 40), math.floor((1559 - elapsed) / 80))
 	end
 	local clip = clips[name]
 	if name == "dance" or name == "orbit" then

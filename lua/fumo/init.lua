@@ -278,7 +278,8 @@ function M.setup(opts)
 	peek = opts.behavior == "peek"
 	sleep_ms = opts.sleep_ms or 30000
 	api.nvim_create_user_command("FumoToggle", M.toggle, {})
-	local actions = { "dance", "orbit", "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }
+	local actions =
+		{ "faceplant", "dance", "orbit", "wave", "save", "error", "search", "type", "sleep", "left", "right", "idle" }
 	api.nvim_create_user_command("FumoPlay", function(args)
 		assert(vim.tbl_contains(actions, args.args), "Unknown Fumo animation")
 		if plush and plush.sprite.frames then

@@ -2,13 +2,13 @@
 -- the edges of the hair and ribbon clean on light and dark backgrounds.
 local tilt = dofile("lua/fumo/tilt.lua")
 return function(rgba, name)
-	local function sample(x, y)
+	local function sample(offset, x, y)
 		local left, top = math.floor(x), math.floor(y)
 		local r, g, b, a = 0, 0, 0, 0
 		for v = top, top + 1 do
 			for u = left, left + 1 do
 				if u >= 0 and v >= 0 and u < 192 and v < 192 then
-					local i = 4 * (v * 3072 + u)
+					local i = 4 * (v * 3072 + offset + u)
 					local red, green, blue, alpha = rgba:byte(i + 1, i + 4)
 					local weight = alpha * (1 - math.abs(x - u)) * (1 - math.abs(y - v))
 					r, g, b, a = r + weight * red, g + weight * green, b + weight * blue, a + weight
@@ -28,12 +28,12 @@ return function(rgba, name)
 	local strip = {}
 	for y = 0, 191 do
 		local row = {}
-		for step = 1, 8 do
+		for step = 1, 16 do
 			for x = 0, 191 do
-				row[#row + 1] = sample(tilt.source(x, y, step, name))
+				row[#row + 1] = sample(step > 8 and 11 * 192 or 0, tilt.source(x, y, step, name))
 			end
 		end
-		strip[#strip + 1] = table.concat(row) .. string.rep("\0", 192 * 8 * 4)
+		strip[#strip + 1] = table.concat(row)
 	end
 	return table.concat(strip)
 end

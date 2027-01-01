@@ -224,6 +224,9 @@ end
 
 local function release(p)
 	p.closed = true
+	if p.desktop then
+		pcall(vim.fn.jobstop, p.desktop)
+	end
 	if p.player then
 		pcall(p.player.kill, p.player, 15)
 	end
@@ -275,13 +278,17 @@ function M.status()
 	return {
 		character = character,
 		partner = plush and plush.peer and plush.peer.character,
-		renderer = not plush and "stopped" or plush.graphics and "kitty" or plush.overlay and "overlay" or "blocks",
+		renderer = not plush and "stopped"
+			or plush.graphics and (plush.graphics.name or "kitty")
+			or plush.overlay and "overlay"
+			or "blocks",
 	}
 end
 local function create(character, leader)
 	local sprite = artwork[character]
 	local graphics = not sprite
 			and renderer ~= "blocks"
+			and renderer ~= "desktop"
 			and (variant == "hd" or renderer == "kitty")
 			and require("fumo.kitty").open(character)
 		or nil
@@ -327,6 +334,9 @@ local function create(character, leader)
 	if p.sprite.frames then
 		require("fumo.events").attach(p)
 		interaction.attach(p, options)
+		if renderer == "desktop" then
+			require("fumo.desktop").attach(p)
+		end
 		if not greeted and greeting and mode == "normal" and #api.nvim_list_uis() > 0 then
 			greeted = true
 			anim.play(p, "wave", uv.now())
@@ -437,8 +447,8 @@ end
 function M.setup(opts)
 	opts = opts or {}
 	assert(
-		opts.renderer == nil or vim.tbl_contains({ "auto", "blocks", "kitty" }, opts.renderer),
-		"Expected auto, blocks or kitty"
+		opts.renderer == nil or vim.tbl_contains({ "auto", "blocks", "kitty", "desktop" }, opts.renderer),
+		"Expected auto, blocks, kitty or desktop"
 	)
 	local name = opts.character or "cirno"
 	assert(

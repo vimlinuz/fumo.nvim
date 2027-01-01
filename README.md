@@ -78,7 +78,7 @@ including custom registrations. Character switches retain the current settings.
 | `enabled`         | boolean           | `true`                      | Start immediately. With `false`, commands are registered but the companion stays stopped until started, toggled or selected. |
 | `variant`         | string            | `"classic"`                 | `"classic"`, `"chibi"` or `"hd"`. Sets the default size and text style.                                                      |
 | `size`            | integer or string | classic 28, chibi 24, hd 48 | Requested width in editor columns, 12–96 inclusive. `"compact"` means 28 and `"full"` means 38 for every variant.            |
-| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"` or `"kitty"`. See [Rendering](#rendering).                                                              |
+| `renderer`        | string            | `"auto"`                    | `"auto"`, `"blocks"`, `"kitty"` or `"desktop"`. See [Rendering](#rendering).                                                 |
 | `motion`          | string            | `"normal"`                  | `"normal"`, `"reduced"` or `"off"`. See [Motion](#motion).                                                                   |
 | `behavior`        | string or nil     | `nil`                       | Omit for full height. The only string is `"peek"`, which crops the lower body at rest with normal motion.                    |
 | `sleep_ms`        | number            | `30000`                     | Positive inactivity threshold in milliseconds. Short thresholds can preempt idle gestures.                                   |
@@ -156,16 +156,16 @@ sprite dips first. Try `:doautocmd FocusGained` to simulate a return.
 Call `local f = require("fumo")` and `f.setup()` before using the commands.
 Use Tab completion for character and action names. Names are case-sensitive.
 
-| Command                          | Lua                     | Effect                                                                                                       |
-| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| —                                | `f.setup(opts)`         | Apply the optional configuration table and register commands.                                                |
-| `:FumoToggle`                    | `f.toggle()`            | Stop or restart the selected character.                                                                      |
-| —                                | `f.start()`, `f.stop()` | Start if stopped or release the timer, event handlers and display.                                           |
-| `:FumoCharacter reimu`           | `f.select("reimu")`     | Restart with a registered character, even if hidden.                                                         |
-| `:FumoPlay wave`                 | `f.play("wave")`        | Request a built-in or registered clip. Has no effect while stopped or using custom artwork.                  |
-| —                                | `f.build(code)`         | Report a numeric build exit code for an active bundled character.                                            |
-| `:lua =require("fumo").status()` | `f.status()`            | Return a table with `character` (string) and `renderer` (`"kitty"`, `"overlay"`, `"blocks"` or `"stopped"`). |
-| `:checkhealth fumo`              | —                       | Check renderer detection, glyph widths and bundled assets.                                                   |
+| Command                          | Lua                     | Effect                                                                                                                    |
+| -------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| —                                | `f.setup(opts)`         | Apply the optional configuration table and register commands.                                                             |
+| `:FumoToggle`                    | `f.toggle()`            | Stop or restart the selected character.                                                                                   |
+| —                                | `f.start()`, `f.stop()` | Start if stopped or release the timer, event handlers and display.                                                        |
+| `:FumoCharacter reimu`           | `f.select("reimu")`     | Restart with a registered character, even if hidden.                                                                      |
+| `:FumoPlay wave`                 | `f.play("wave")`        | Request a built-in or registered clip. Has no effect while stopped or using custom artwork.                               |
+| —                                | `f.build(code)`         | Report a numeric build exit code for an active bundled character.                                                         |
+| `:lua =require("fumo").status()` | `f.status()`            | Return a table with `character` (string) and `renderer` (`"kitty"`, `"desktop"`, `"overlay"`, `"blocks"` or `"stopped"`). |
+| `:checkhealth fumo`              | —                       | Check renderer detection, glyph widths and bundled assets.                                                                |
 
 ## Reactions
 
@@ -351,3 +351,24 @@ to true and subscribes to local playback status if installed. No audio,
 track details or periodic queries are used. The example uses a boolean Lua
 hook instead. Report playback again after switching characters or restarting
 the plugin. Stopping Fumo releases the listener.
+
+### Experimental Neovide X11 overlay
+
+On Linux with X11, try the optional native helper in a clean checkout.
+
+```sh
+PATH="$(nix build .#fumo-x11 --no-link --print-out-paths)/bin:$PATH" \
+  nix develop -c neovide -- --clean -i NONE --cmd 'set rtp^=.' \
+  +'lua require("fumo").setup({variant="hd",renderer="desktop",size=24})'
+```
+
+The helper attaches a shaped child window to a direct Neovide parent using
+its PID and X11 window class. It never requests focus and uses an empty
+input region. The 192 × 192 sprite shrinks to fit smaller reservations.
+The helper estimates cell positions from client dimensions, so padding,
+DPI and the interaction hitbox can differ. Transparency is binary at the
+edges. Each helper decodes a full atlas (about 47 MiB). This is an X11
+prototype, confined to the editor window. Native Wayland and sessions
+with `WAYLAND_DISPLAY` set use the regular text renderer. Missing helpers,
+other clients and unsupported X11 windows also fall back. Check
+`:lua =require("fumo").status()` after startup for `desktop`.

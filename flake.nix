@@ -23,6 +23,24 @@
         );
     in
     {
+      packages = each (
+        pkgs: _:
+        pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          fumo-x11 =
+            pkgs.runCommandCC "fumo-x11"
+              {
+                buildInputs = with pkgs; [
+                  libx11
+                  libxext
+                  libpng
+                ];
+              }
+              ''
+                mkdir -p $out/bin
+                $CC -Wall -Wextra -O2 ${./native/fumo-x11.c} -o $out/bin/fumo-x11 -lX11 -lXext -lpng
+              '';
+        }
+      );
       devShells = each (
         pkgs: fmt: {
           default = pkgs.mkShell {

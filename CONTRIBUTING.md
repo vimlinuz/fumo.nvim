@@ -15,6 +15,7 @@ Each 192 × 192 tile keeps a fixed origin. The full version removes a one-pixel
 outer margin and samples 5 × 5 blocks to produce 38 × 38 pixels.
 The compact version samples 7 × 7 blocks with two transparent pixels of padding per side. It keeps the same palette and emphasizes paired, open irises detected in the source.
 The HD version samples 3 × 3 blocks for 64 × 64 fallback frames and exports metadata-stripped RGBA PNGs for local Kitty.
+The first nine rows of each PNG reproduce the source exactly. A tenth row stores eight progressive neck rotations derived from the resting frame, with the seated body held in place.
 
 Source SHA-256 values
 
@@ -24,7 +25,7 @@ Source SHA-256 values
 ## Test
 
 ```sh
-nix develop -c bash -ec 'for suite in frames animation bundled events smoke size redraw overlay chibi peek hd kitty motion; do
+nix develop -c bash -ec 'for suite in frames animation bundled events smoke size redraw overlay chibi peek hd kitty motion reactions; do
   nvim --clean --headless -i NONE -l "tests/$suite.lua"
 done'
 ```

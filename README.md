@@ -121,6 +121,14 @@ size when space returns. The aliases `"compact"` and `"full"` request 28 and
 require("fumo").setup({ variant = "hd", size = 48 })
 ```
 
+From the checkout, launch a clean Kitty preview with all three reactions enabled.
+
+```sh
+nix develop -c kitty --config NONE nvim --clean -i NONE +'luafile scripts/preview.lua'
+```
+
+Type a few letters and pause in Insert mode. After 820 ms the head tilts once and settles back. Typing again restarts the delay. Leaving Insert mode cancels the tilt. Try `:FumoPlay type` for the same sequence or `:FumoCharacter reimu` to switch. Both bundled characters blink after 2.4–4.8 seconds at rest and repeat until sleep. Reduced motion keeps blinking but skips tilts and Peek.
+
 HD defaults to 48 columns. Local Kitty with Neovim 0.12+ can display the
 original 192 × 192 RGBA tiles. The plugin checks for one attached Kitty TUI
 and a matching local Kitty ancestor before sending any graphics commands.
@@ -149,6 +157,8 @@ face, brightens eye highlights and compresses the borders and feet.
 ```lua
 require("fumo").setup({ behavior = "peek", size = 24 })
 ```
+
+With normal motion, returning to Neovim wakes the plush and reveals it again. `FocusGained` and `VimResume` within 650 ms count as one return. Try `:doautocmd FocusGained` if your terminal does not report focus.
 
 The face stays above the status line. The sprite rises over 400 ms after
 activity and retreats after 1.8 seconds of rest. Peek uses the normal

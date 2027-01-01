@@ -16,6 +16,8 @@ local pair, times = nil, {}
 local plush
 local interaction = require("fumo.interaction")
 local options = {}
+local ambient = require("fumo.ambient")
+local blush
 local greeted, greeting = false, true
 local character, artwork = "cirno", {}
 local defaultsActions = {
@@ -297,6 +299,7 @@ local function create(character, leader)
 		buf = api.nvim_create_buf(false, true),
 		active = uv.now(),
 		leader = leader,
+		blush = blush,
 		group = api.nvim_create_augroup(leader and "FumoPeer" or "Fumo", { clear = true }),
 	}
 	api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertCharPre", "InsertEnter", "BufEnter" }, {
@@ -468,6 +471,7 @@ function M.setup(opts)
 	)
 	assert(opts.artwork == nil or type(opts.artwork) == "table", "Expected artwork table")
 	local enabled, slots = duo.config(opts)
+	blush = ambient.config(opts)
 	M.stop()
 	pair, times = enabled, slots
 	character = #times > 0 and duo.at(times, os.date("%H:%M")) or name

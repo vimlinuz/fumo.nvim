@@ -53,7 +53,7 @@ function M.attach(p, opts)
 			p.walking = nil
 		elseif key == release then
 			if not p.grab.moved then
-				require("fumo.animation").play(p, "wave", vim.uv.now())
+				require("fumo.ambient").pet(p, vim.uv.now())
 			end
 			p.grab = nil
 		end

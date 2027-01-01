@@ -58,3 +58,20 @@ for _, character in ipairs({ "cirno", "reimu" }) do
 	f.stop()
 	assert(#api.nvim_list_wins() == 1)
 end
+
+-- A static frame still needs a new reservation on tab changes and :only.
+f.setup({ renderer = "sixel", motion = "off" })
+local function reserved()
+	return #api.nvim_tabpage_list_wins(0) == 2
+end
+assert(reserved())
+vim.cmd.tabnew()
+assert(vim.wait(600, reserved))
+for _, id in ipairs(api.nvim_tabpage_list_wins(0)) do
+	if api.nvim_win_get_config(id).relative ~= "" then
+		api.nvim_win_close(id, true)
+	end
+end
+assert(vim.wait(600, reserved))
+f.stop()
+assert(#api.nvim_list_wins() == 2)

@@ -118,6 +118,9 @@ function M.open(kind, name)
 	-- Keep the reservation in the Neovim grid. Erasing terminal cells
 	-- directly leaves the TUI unaware that the text needs to be restored.
 	local win, area, alternate
+	local function reserved()
+		return win and api.nvim_win_is_valid(win) and api.nvim_win_get_tabpage(win) == api.nvim_get_current_tabpage()
+	end
 	local function clear()
 		if win and api.nvim_win_is_valid(win) then
 			api.nvim_win_close(win, true)
@@ -132,11 +135,7 @@ function M.open(kind, name)
 		local pos = ("\27[%d;%dH"):format(row + 1, col + 1)
 		local bounds = table.concat({ row, col, width, height }, ":")
 		local config = { relative = "editor", row = row, col = col, width = width, height = height }
-		if
-			not win
-			or not api.nvim_win_is_valid(win)
-			or api.nvim_win_get_tabpage(win) ~= api.nvim_get_current_tabpage()
-		then
+		if not reserved() then
 			clear()
 			local buf = api.nvim_create_buf(false, true)
 			vim.bo[buf].bufhidden = "wipe"
@@ -173,6 +172,6 @@ function M.open(kind, name)
 		end
 		api.nvim_ui_send("\27" .. "7" .. pos .. body .. "\27" .. "8")
 	end
-	return { name = kind, draw = draw, clear = clear, indexed = true }
+	return { name = kind, draw = draw, clear = clear, indexed = true, valid = reserved }
 end
 return M

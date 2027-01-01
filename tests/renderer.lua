@@ -19,6 +19,16 @@ assert(vim.wait(500, function()
 	end
 end))
 f.stop()
+-- An unloaded buffer keeps its handle but loses every extmark.
+f.setup({ renderer = "blocks", motion = "off" })
+local api = vim.api
+local buf = api.nvim_win_get_buf(api.nvim_list_wins()[2])
+api.nvim_buf_delete(buf, { unload = true, force = true })
+assert(vim.wait(600, function()
+	return api.nvim_buf_is_loaded(buf) and #api.nvim_buf_get_extmarks(buf, -1, 0, -1, {}) > 0
+end))
+f.stop()
+assert(not api.nvim_buf_is_valid(buf))
 atlas.load = function()
 	error("unexpected text atlas read")
 end

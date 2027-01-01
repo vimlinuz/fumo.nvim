@@ -15,6 +15,9 @@ function M.attach(p)
 			p.sprite = p.source
 			p.pose = nil
 			p.sprite.groups = nil
+			if (p.leader or p).wake then
+				(p.leader or p).wake()
+			end
 		end
 	end
 	local ok, id = pcall(
@@ -28,8 +31,15 @@ function M.attach(p)
 				end
 				local function send(frame, row, col, width, height, full)
 					local msg = { frame, row, col, width, height, full, vim.o.columns, vim.o.lines }
-					if not pcall(vim.fn.chansend, job, table.concat(msg, " ") .. "\n") then
-						fallback()
+					local sent, bytes = pcall(vim.fn.chansend, job, table.concat(msg, " ") .. "\n")
+					if not sent or bytes == 0 then
+						-- Finish the current draw before invalidating its cached pose.
+						vim.schedule(function()
+							if not p.closed and p.desktop == job then
+								pcall(vim.fn.jobstop, job)
+								fallback()
+							end
+						end)
 					end
 				end
 				p.graphics = {

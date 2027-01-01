@@ -42,3 +42,16 @@ assert(sent[3]:find("w=192,h=144,c=24,r=9", 1, true))
 assert(sent[4]:find("x=1344,y=1728,w=192,h=192", 1, true))
 assert(sent[5]:find("a=d,d=I", 1, true))
 print("Kitty guards, placement and cleanup passed")
+
+-- A second UI can attach between opening the client and its first draw.
+local single = api.nvim_list_uis
+api.nvim_list_uis = function()
+	return { single()[1], { chan = 2 } }
+end
+client.draw(1, 5, 10, 24, 12)
+assert(#sent == 5 and not client.valid())
+api.nvim_list_uis = single
+client.draw(1, 5, 10, 24, 12)
+assert(client.valid() and sent[6]:find("a=t,t=f,f=100", 1, true))
+client.clear()
+assert(#sent == 7 and not client.valid())

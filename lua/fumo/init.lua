@@ -163,15 +163,25 @@ local function update(p)
 	end
 	if p.graphics then
 		p.shown = true
-		if p.pose ~= pose or p.row ~= row or p.col ~= col or p.height ~= height then
+		if
+			p.pose ~= pose
+			or p.row ~= row
+			or p.col ~= col
+			or p.height ~= height
+			or (p.graphics.valid and not p.graphics.valid())
+		then
 			p.graphics.draw(pose, row, col, width, height, p.sprite.height)
 		end
 		p.pose, p.row, p.col = pose, row, col
 		p.height = height
 		return
 	end
-	if not api.nvim_buf_is_valid(p.buf) then
-		p.buf = api.nvim_create_buf(false, true)
+	if not api.nvim_buf_is_loaded(p.buf) then
+		if api.nvim_buf_is_valid(p.buf) then
+			vim.fn.bufload(p.buf)
+		else
+			p.buf = api.nvim_create_buf(false, true)
+		end
 		p.pose = nil
 		p.sprite.groups = nil
 		overlay.clear(p)

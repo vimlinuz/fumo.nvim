@@ -36,14 +36,13 @@ return function(rgba, name)
 	for row = 0, 4 do
 		local layers = {}
 		for col = 1, 16 do
-			if row >= 3 then
+			if row == 4 and col > 8 then
+				layers[col] = pose(0, col - 8)
+			elseif row >= 3 then
 				local frame = 144 + 16 * row + col
 				local tile, map = details.pose(name, math.min(frame, 216))
 				local offset = ((tile - 1) % 16 + math.floor((tile - 1) / 16) * 3072) * 192
 				layers[col] = function(x, y)
-					if frame > 216 then
-						return "\0\0\0\0"
-					end
 					local u, v, color = map(x, y)
 					return swatch[color] or sample(offset, u, v)
 				end

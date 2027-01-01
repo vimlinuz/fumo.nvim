@@ -16,7 +16,8 @@ for _, name in ipairs({ "cirno", "reimu" }) do
 	local p = { motion = "normal", graphics = true, character = name }
 	anim.play(p, "tilt", 100)
 	assert(anim.frame(p, 500, 30000) == 152)
-	local i = anim.frame(p, 1100, 30000)
+	assert(anim.frame(p, 1100, 30000) == 220)
+	local i = anim.frame(p, 1420, 30000)
 	assert(i >= 161 and i <= 192)
 end
 print("Anchors and breathing passed")

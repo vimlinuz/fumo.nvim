@@ -14,6 +14,9 @@ local function idle(p, now)
 	end
 	local elapsed = now - p.blinkAt
 	if elapsed < 0 then
+		if p.graphics and elapsed >= -50 then
+			return 10
+		end
 		local age = now - p.active
 		if p.motion == "normal" then
 			if p.lookUntil and now < p.lookUntil and p.gaze then
@@ -32,6 +35,9 @@ local function idle(p, now)
 		return 1
 	end
 	-- The original eyes close through tiles 11, 12 and 13.
+	if p.graphics and elapsed >= 200 and elapsed < 240 then
+		return 14
+	end
 	if elapsed < 240 then
 		return 11 + math.floor(elapsed / 80)
 	end
@@ -102,6 +108,9 @@ function M.frame(p, now, sleep_ms)
 		if t < 880 then
 			-- Eight steps each way with a short hold at the apex.
 			return 145 + math.min(7, math.floor(math.min(t, 879 - t) / 40))
+		end
+		if p.graphics and t < 1200 then
+			return 217 + math.floor((t - 880) / 40)
 		end
 		p.tiltAt = nil
 		return idle(p, now)

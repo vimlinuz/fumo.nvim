@@ -15,7 +15,7 @@ function M.check()
 		health.info("No direct Kitty TUI detected. HD uses the indexed fallback.")
 	end
 	for _, name in ipairs({ "cirno", "reimu" }) do
-		for _, suffix in ipairs({ "-hd.png", "-hd.txt", "-compact.txt", ".txt" }) do
+		for _, suffix in ipairs({ "-poses.txt", "-hd.png", "-hd.txt", "-compact.txt", ".txt" }) do
 			local path = "lua/fumo/assets/" .. name .. suffix
 			if #vim.api.nvim_get_runtime_file(path, false) == 0 then
 				health.error("Missing " .. path)

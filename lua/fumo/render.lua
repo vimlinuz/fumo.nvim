@@ -10,7 +10,10 @@ function M.draw(buf, sprite, frame)
 	local groups = sprite.groups or {}
 	sprite.groups = groups
 	local pixels
-	if frame > 144 then
+	if frame > 224 then
+		sprite.poses = sprite.poses or require("fumo.atlas").poses(sprite.character, sprite.width)
+		pixels = sprite.poses[frame - 224]
+	elseif frame > 144 then
 		sprite.tilts = sprite.tilts or {}
 		pixels = sprite.tilts[frame]
 			or (

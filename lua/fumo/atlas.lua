@@ -13,4 +13,8 @@ function M.load(name, size)
 	end
 	return { frames = frames, palette = palette, width = width, height = width / 2 }
 end
+function M.poses(name, width)
+	local frames = vim.fn.readfile(directory .. name .. "-poses.txt")
+	return require("fumo.size").scale({ frames = frames, width = 64, height = 32 }, width).frames
+end
 return M

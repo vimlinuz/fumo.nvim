@@ -25,7 +25,7 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 		"magick",
 		path,
 		"-size",
-		"3072x960",
+		"3072x2304",
 		"-depth",
 		"8",
 		"rgba:-",
@@ -35,6 +35,7 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 		"png:exclude-chunks=date,time",
 		"png32:lua/fumo/assets/" .. name .. "-hd.png",
 	}, strip)
+	rgba = rgba .. strip
 	local palette = {}
 	local header = { common .. " " .. colors[name] }
 	for hex in header[1]:gmatch("%x+") do
@@ -72,7 +73,7 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 				end
 			end
 		end
-		if alpha < step * step * 115 then
+		if alpha < step * step * (oy >= 14 * 192 and y - oy >= 174 and 47 or 115) then
 			return "."
 		end
 		local r, g, b = red / alpha, green / alpha, blue / alpha
@@ -91,35 +92,41 @@ for index, name in ipairs({ "cirno", "reimu" }) do
 		local step = size == 38 and 5 or size == 64 and 3 or 7
 		local margin = (192 - size * step) / 2
 		local output = { header[1] }
-		for row = 0, 8 do
-			for col = 0, 15 do
-				local pixels = {}
-				for y = 0, size - 1 do
-					for x = 0, size - 1 do
-						table.insert(
-							pixels,
-							sample(
-								col * 192 + x * step + margin,
-								row * 192 + y * step + margin,
-								step,
-								col * 192,
-								row * 192
+		for row = 0, (size == 64 and 20 or 8) do
+			if row == 9 then
+				assert(vim.fn.writefile(output, "lua/fumo/assets/" .. name .. "-hd.txt") == 0)
+				output = {}
+			end
+			if row < 9 or row >= 14 then
+				for col = 0, 15 do
+					local pixels = {}
+					for y = 0, size - 1 do
+						for x = 0, size - 1 do
+							table.insert(
+								pixels,
+								sample(
+									col * 192 + x * step + margin,
+									row * 192 + y * step + margin,
+									step,
+									col * 192,
+									row * 192
+								)
 							)
-						)
+						end
 					end
+					if size == 28 then
+						eyes(rgba, 4 * (row * 192 * 3072 + col * 192), name, pixels, nearest)
+					end
+					local frame = table.concat(pixels)
+					assert(frame:find("[^.]"), "empty frame")
+					table.insert(output, frame)
 				end
-				if size == 28 then
-					eyes(rgba, 4 * (row * 192 * 3072 + col * 192), name, pixels, nearest)
-				end
-				local frame = table.concat(pixels)
-				assert(frame:find("[^.]"), "empty frame")
-				table.insert(output, frame)
 			end
 		end
 		assert(
 			vim.fn.writefile(
 				output,
-				"lua/fumo/assets/" .. name .. (size == 38 and ".txt" or size == 64 and "-hd.txt" or "-compact.txt")
+				"lua/fumo/assets/" .. name .. (size == 38 and ".txt" or size == 64 and "-poses.txt" or "-compact.txt")
 			) == 0
 		)
 	end

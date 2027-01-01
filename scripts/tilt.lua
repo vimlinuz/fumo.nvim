@@ -33,10 +33,13 @@ return function(rgba, name)
 		edge = string.char(97, 86, 121, 255),
 		fold = string.char(212, 207, 225, 255),
 	}
-	for row = 0, 4 do
+	local extra = dofile("scripts/poses.lua")
+	for row = 0, 11 do
 		local layers = {}
 		for col = 1, 16 do
-			if row == 4 and col > 8 then
+			if row >= 5 then
+				layers[col] = extra(name, sample, (row - 5) * 16 + col)
+			elseif row == 4 and col > 8 then
 				layers[col] = pose(0, col - 8)
 			elseif row >= 3 then
 				local frame = 144 + 16 * row + col

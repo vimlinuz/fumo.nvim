@@ -16,6 +16,7 @@ outer margin and samples 5 × 5 blocks to produce 38 × 38 pixels.
 The compact version samples 7 × 7 blocks with two transparent pixels of padding per side. It keeps the same palette and emphasizes paired, open irises detected in the source.
 The HD version samples 3 × 3 blocks for 64 × 64 fallback frames and exports metadata-stripped RGBA PNGs for local Kitty.
 The first nine rows of each PNG reproduce the source exactly. A tenth row stores eight progressive neck rotations derived from the resting frame, with the seated body held in place, followed by eight faceplant steps. Rows 11–14 contain the breathing loop, gaze, paper grab and damped settling poses. The source atlas stays 16 columns wide.
+Rows 15–21 add 112 poses compiled by `scripts/poses.lua`. The matching `-poses.txt` files use the same palette as the source frames and load on demand.
 
 Source SHA-256 values
 
@@ -25,7 +26,7 @@ Source SHA-256 values
 ## Test
 
 ```sh
-nix develop -c bash -ec 'for suite in frames animation bundled events smoke size redraw overlay chibi peek hd kitty motion reactions activity diagnostics faceplant build layers personality renderer interaction extensions; do
+nix develop -c bash -ec 'for suite in frames animation bundled events smoke size redraw overlay chibi peek hd kitty motion reactions activity diagnostics faceplant build layers personality renderer interaction extensions poses; do
   nvim --clean --headless -i NONE -l "tests/$suite.lua"
 done'
 ```
